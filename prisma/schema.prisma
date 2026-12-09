@@ -18,6 +18,7 @@ datasource db {
 enum TokenType {
   EMAIL_VERIFY
   PASSWORD_RESET
+  MFA_LOGIN
 }
 
 enum MembershipStatus {
@@ -270,6 +271,13 @@ model User {
   timezone        String    @default("UTC")
   avatarColor     String    @default("#6366f1")
   lastLoginAt     DateTime?
+  // Two-factor authentication (TOTP). The secret is encrypted with ENCRYPTION_KEY;
+  // recovery codes are stored as SHA-256 hashes and each works once.
+  mfaEnabledAt     DateTime?
+  mfaSecret        String?
+  mfaPendingSecret String?
+  mfaRecoveryCodes String[]  @default([])
+  mfaLastStep      Int?
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
 
@@ -399,6 +407,11 @@ model Organization {
   importJobs           ImportJob[]
   customFields         CustomFieldDefinition[]
   budgetAlerts         BudgetAlert[]
+  apiKeys           ApiKey[]
+  webhooks          Webhook[]
+  automationRules   AutomationRule[]
+  scheduledReports  ScheduledReport[]
+  assistantMessages AssistantMessage[]
 }
 
 model Role {
@@ -1892,4 +1905,170 @@ model ImportJob {
   transactions  SpendTransaction[]
 
   @@index([orgId, createdAt])
+}
+
+
+// ─────────────────────── CostIQ platform services ───────────────────────
+
+/// Organization API key. Only a SHA-256 hash is stored; the key is shown once.
+/// A key acts with its creator's current permissions, limited to read access.
+model ApiKey {
+  id          String    @id @default(cuid())
+  orgId       String
+  name        String
+  prefix      String
+  keyHash     String    @unique
+  scopes      String[]
+  createdById String
+  lastUsedAt  DateTime?
+  expiresAt   DateTime?
+  revokedAt   DateTime?
+  createdAt   DateTime  @default(now())
+  org         Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  @@index([orgId])
+}
+
+enum DeliveryStatus {
+  PENDING
+  SUCCESS
+  FAILED
+}
+
+/// Outbound webhook. Payloads are signed with HMAC-SHA256 using an encrypted secret.
+model Webhook {
+  id          String    @id @default(cuid())
+  orgId       String
+  name        String
+  url         String
+  events      String[]
+  secretEnc   String
+  enabled     Boolean   @default(true)
+  createdById String
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  org         Organization      @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  deliveries  WebhookDelivery[]
+
+  @@index([orgId])
+}
+
+model WebhookDelivery {
+  id            String         @id @default(cuid())
+  orgId         String
+  webhookId     String
+  event         String
+  payload       Json
+  status        DeliveryStatus @default(PENDING)
+  attempts      Int            @default(0)
+  responseCode  Int?
+  error         String?
+  nextAttemptAt DateTime       @default(now())
+  deliveredAt   DateTime?
+  createdAt     DateTime       @default(now())
+  webhook       Webhook        @relation(fields: [webhookId], references: [id], onDelete: Cascade)
+
+  @@index([status, nextAttemptAt])
+  @@index([webhookId, createdAt])
+}
+
+/// Automation rule: when a leakage finding matching the conditions appears,
+/// run the listed actions. Actions are limited to notifications, ownership
+/// suggestions, draft opportunities and webhooks: never payments or approvals.
+model AutomationRule {
+  id          String    @id @default(cuid())
+  orgId       String
+  name        String
+  enabled     Boolean   @default(true)
+  trigger     String    @default("FINDING_DETECTED")
+  conditions  Json
+  actions     Json
+  createdById String
+  lastFiredAt DateTime?
+  fireCount   Int       @default(0)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  org         Organization    @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  runs        AutomationRun[]
+
+  @@index([orgId, enabled])
+}
+
+model AutomationRun {
+  id         String   @id @default(cuid())
+  orgId      String
+  ruleId     String
+  entityType String
+  entityId   String
+  outcome    Json
+  createdAt  DateTime @default(now())
+  rule       AutomationRule @relation(fields: [ruleId], references: [id], onDelete: Cascade)
+
+  @@unique([ruleId, entityType, entityId])
+  @@index([orgId, createdAt])
+}
+
+enum ReportFrequency {
+  DAILY
+  WEEKLY
+  MONTHLY
+}
+
+/// A report delivered on a schedule. It is generated separately for each
+/// recipient with that recipient's own permissions and data scope.
+model ScheduledReport {
+  id           String          @id @default(cuid())
+  orgId        String
+  name         String
+  reportKey    String
+  format       String          @default("xlsx")
+  frequency    ReportFrequency
+  dayOfWeek    Int?
+  dayOfMonth   Int?
+  hourUtc      Int             @default(6)
+  recipientIds String[]
+  enabled      Boolean         @default(true)
+  nextRunAt    DateTime
+  lastRunAt    DateTime?
+  createdById  String
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+  org          Organization    @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  runs         ReportRun[]
+
+  @@index([enabled, nextRunAt])
+  @@index([orgId])
+}
+
+model ReportRun {
+  id          String   @id @default(cuid())
+  orgId       String
+  scheduleId  String
+  recipientId String
+  status      String
+  fileKey     String?
+  fileName    String?
+  mimeType    String?
+  size        Int?
+  error       String?
+  createdAt   DateTime @default(now())
+  schedule    ScheduledReport @relation(fields: [scheduleId], references: [id], onDelete: Cascade)
+
+  @@index([recipientId, createdAt])
+  @@index([scheduleId, createdAt])
+}
+
+/// Questions asked to the cost assistant and the evidence-backed answers given.
+model AssistantMessage {
+  id        String   @id @default(cuid())
+  orgId     String
+  userId    String
+  question  String
+  intent    String
+  answer    Json
+  provider  String
+  createdAt DateTime @default(now())
+  org       Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  @@index([orgId, userId, createdAt])
 }

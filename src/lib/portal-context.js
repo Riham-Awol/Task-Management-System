@@ -11,6 +11,7 @@ export const getPortalContext = cache(async (slug) => {
   if (!ctx) notFound();
   if (ctx.suspended) redirect("/orgs?suspended=1");
   if (!ctx.isClient) redirect(`/o/${slug}/dashboard`);
+  if (ctx.settings.requireMfa && !user.mfaEnabledAt) redirect(`/account?mfa=required`);
   return ctx;
 });
 

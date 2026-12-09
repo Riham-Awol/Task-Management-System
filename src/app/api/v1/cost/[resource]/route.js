@@ -35,7 +35,7 @@ const STATUS_RE = /^[A-Z_]{2,30}$/;
 export async function GET(req, { params }) {
   const { resource } = await params;
   const q = new URL(req.url).searchParams;
-  const { ctx, error } = await routeContext(q.get("org"));
+  const { ctx, error } = await routeContext(q.get("org"), { allowApiKey: true });
   if (error) return error;
   try {
     const fn = RESOURCES[resource];

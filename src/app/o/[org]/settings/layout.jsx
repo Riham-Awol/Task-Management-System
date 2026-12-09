@@ -16,6 +16,7 @@ export default async function SettingsLayout({ children, params }) {
     s && { href: `${b}/structure`, label: "Departments, statuses & fields" },
     s && { href: `${b}/workflows`, label: "Workflows & alerts" },
     (s || hasPerm(ctx, "project.create")) && { href: `${b}/templates`, label: "Project templates" },
+    hasPerm(ctx, "integration.manage") && { href: `${b}/integrations`, label: "API keys & webhooks" },
   ].filter(Boolean);
   return (
     <div>

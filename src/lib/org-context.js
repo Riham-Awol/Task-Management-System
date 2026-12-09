@@ -11,5 +11,7 @@ export const getOrgContext = cache(async (slug, { allowClient = false } = {}) =>
   if (!ctx) notFound();
   if (ctx.suspended && !user.isSuperAdmin) redirect("/orgs?suspended=1");
   if (ctx.isClient && !allowClient) redirect(`/portal/${slug}`);
+  // Organization policy: two-factor authentication must be set up first.
+  if (ctx.settings.requireMfa && !user.mfaEnabledAt) redirect(`/account?mfa=required&org=${encodeURIComponent(slug)}`);
   return ctx;
 });

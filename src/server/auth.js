@@ -36,6 +36,22 @@ async function consumeToken(token, type) {
   return row;
 }
 
+// Password accepted, second factor pending: a 5-minute single-use challenge.
+export async function issueMfaChallenge(userId) {
+  return issueToken(userId, "MFA_LOGIN", 5 / 60);
+}
+
+export async function findMfaChallenge(token) {
+  const row = await prisma.verificationToken.findUnique({ where: { tokenHash: sha256(String(token || "")) } });
+  if (!row || row.type !== "MFA_LOGIN" || row.usedAt || row.expiresAt < new Date()) return null;
+  return row;
+}
+
+export async function completeMfaChallenge(id) {
+  const r = await prisma.verificationToken.updateMany({ where: { id, usedAt: null }, data: { usedAt: new Date() } });
+  if (!r.count) throw new AppError("This sign-in attempt has expired. Sign in again.");
+}
+
 export async function sendVerificationEmail(user) {
   const token = await issueToken(user.id, "EMAIL_VERIFY", 48);
   await sendEmail({ to: user.email, subject: "Verify your TaskFlow email", text: `Hi ${user.name},\n\nConfirm your email address:\n${appUrl(`/verify-email?token=${token}`)}\n\nThis link expires in 48 hours.` });

@@ -134,6 +134,7 @@ export const DEFAULT_ORG_SETTINGS = {
   requireClientMilestoneApproval: false,
   healthAtRiskOverduePct: 10,
   healthDelayedOverduePct: 25,
+  requireMfa: false,
 };
 
 export const NOTIFICATION_TYPES = {
@@ -142,6 +143,8 @@ export const NOTIFICATION_TYPES = {
   TASK_OVERDUE: "Overdue tasks",
   TASK_REVIEW: "Task reviews",
   MENTION: "Mentions",
+  REPORT: "Scheduled reports",
+  COST_FINDING: "New cost findings",
   COMMENT: "Comments on my tasks",
   MILESTONE: "Milestone submissions and approvals",
   PAYMENT: "Payment deadlines and receipts",

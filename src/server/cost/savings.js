@@ -1,3 +1,5 @@
+import { emitEvent } from "@/server/platform/webhooks";
+import { appUrl } from "@/lib/email";
 import { prisma } from "@/lib/db";
 import { AppError, ForbiddenError, NotFoundError } from "@/lib/errors";
 import { requirePerm, assertMember } from "@/lib/context";
@@ -125,6 +127,7 @@ export async function transitionOpportunity(ctx, { id, to, reason }) {
     await audit(ctx, tx, { action: "opportunity.status", entityType: "SavingsOpportunity", entityId: id, summary: `Opportunity #${o.number}: ${o.status} → ${to}${reason ? ` (${reason})` : ""}`, before: { status: o.status }, after: { status: to } });
     const who = [o.ownerId, o.createdById].filter((u) => u && u !== ctx.userId);
     await notify(tx, { orgId: ctx.orgId, userIds: who, type: "STATUS", title: `Savings opportunity #${o.number} is now ${to.replace("_", " ").toLowerCase()}`, body: o.title, link: link(ctx, id) });
+    await emitEvent(tx, ctx.orgId, "opportunity.status_changed", { id, number: o.number, title: o.title, from: o.status, to, estimatedMonthlySavings: String(o.estimatedMonthlySavings), currency: ctx.org.baseCurrency, url: appUrl(link(ctx, id)) });
   });
 }
 
@@ -233,6 +236,7 @@ export async function decideVerification(ctx, { id, decision, note }) {
     }
     await audit(ctx, tx, { action: `verification.${decision.toLowerCase()}`, entityType: "SavingsVerification", entityId: id, summary: `${decision === "VERIFIED" ? "Verified" : "Rejected"} savings for #${v.opportunity.number}: net ${v.netSavings} ${v.currency}${note ? ` (${note})` : ""}` });
     await notify(tx, { orgId: ctx.orgId, userIds: [v.submittedById, v.opportunity.ownerId].filter(Boolean), type: "STATUS", title: `Savings ${decision === "VERIFIED" ? "verified" : "verification rejected"} for #${v.opportunity.number}`, link: link(ctx, v.opportunityId) });
+    if (decision === "VERIFIED") await emitEvent(tx, ctx.orgId, "savings.verified", { verificationId: id, opportunityId: v.opportunityId, number: v.opportunity.number, title: v.opportunity.title, netSavings: String(v.netSavings), annualizedRecurring: String(v.annualizedRecurring ?? ""), oneTime: String(v.oneTimeSavings ?? ""), currency: v.currency, period: { from: v.verifyStart, to: v.verifyEnd }, url: appUrl(link(ctx, v.opportunityId)) });
   });
 }
 

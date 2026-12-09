@@ -42,10 +42,12 @@ export const PERMISSIONS = {
   "savings.manage": "Create, edit, assign and comment on savings opportunities",
   "savings.approve": "Approve or reject savings opportunities",
   "savings.verify": "Verify realized savings (never for opportunities they are responsible for)",
+  "automation.manage": "Create and edit automation rules and scheduled cost alerts",
+  "integration.manage": "Manage API keys and outbound webhooks",
 };
 
 /** Permission keys added by the CostIQ module (used to upgrade existing organizations' roles). */
-export const COST_PERMISSIONS = ["cost.view", "cost.view_all", "cost.manage", "procurement.manage", "procurement.approve", "savings.manage", "savings.approve", "savings.verify"];
+export const COST_PERMISSIONS = ["cost.view", "cost.view_all", "cost.manage", "procurement.manage", "procurement.approve", "savings.manage", "savings.approve", "savings.verify", "automation.manage", "integration.manage"];
 
 export const ALL_PERMISSIONS = Object.keys(PERMISSIONS);
 
@@ -57,7 +59,8 @@ export const PERMISSION_GROUPS = [
   { label: "Reports & management", keys: ["report.view", "report.financial", "executive.view", "performance.view_all", "time.view_all"] },
   { label: "Work areas", keys: ["client.manage", "qa.manage", "document.manage", "communication.manage"] },
   { label: "Administration", keys: ["member.manage", "role.manage", "settings.manage", "audit.view"] },
-  { label: "Cost intelligence", keys: ["cost.view", "cost.view_all", "cost.manage", "procurement.manage", "procurement.approve", "savings.manage", "savings.approve", "savings.verify"] },
+  { label: "Cost intelligence", keys: ["cost.view", "cost.view_all", "cost.manage", "procurement.manage", "procurement.approve", "savings.manage", "savings.approve", "savings.verify", "automation.manage"] },
+  { label: "Integrations", keys: ["integration.manage"] },
 ];
 
 const all = ALL_PERMISSIONS;
@@ -107,7 +110,7 @@ export const DEFAULT_ROLES = [
     permissions: [
       "project.view", "project.view_all", "finance.view", "finance.manage", "expense.submit",
       "expense.approve", "report.view", "report.financial", "executive.view", "client.manage",
-      "document.manage", "cost.view", "cost.view_all", "cost.manage", "procurement.approve", "savings.manage", "savings.verify",
+      "document.manage", "cost.view", "cost.view_all", "cost.manage", "procurement.approve", "savings.manage", "savings.verify", "automation.manage",
     ],
   },
   { key: "CLIENT", name: "Client", description: "Client portal access to shared projects only", permissions: [], isClient: true },
@@ -119,7 +122,7 @@ export const DEFAULT_ROLES = [
     description: "Owns company spend, approves savings and procurement",
     permissions: [
       "project.view", "project.view_all", "finance.view", "finance.manage", "expense.approve", "report.view", "report.financial",
-      "executive.view", "audit.view", "cost.view", "cost.view_all", "cost.manage", "procurement.approve", "savings.manage", "savings.approve", "savings.verify",
+      "executive.view", "audit.view", "cost.view", "cost.view_all", "cost.manage", "procurement.approve", "savings.manage", "savings.approve", "savings.verify", "automation.manage",
     ],
   },
   {
@@ -132,7 +135,7 @@ export const DEFAULT_ROLES = [
     key: "IT_ADMIN",
     name: "IT Administrator",
     description: "Manages software subscriptions, licenses and cloud spend",
-    permissions: ["cost.view", "cost.view_all", "cost.manage", "savings.manage", "procurement.manage", "report.view", "expense.submit"],
+    permissions: ["cost.view", "cost.view_all", "cost.manage", "savings.manage", "procurement.manage", "report.view", "expense.submit", "integration.manage"],
   },
   {
     key: "HR_MANAGER",

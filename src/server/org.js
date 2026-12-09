@@ -19,6 +19,7 @@ export async function updateOrgSettings(ctx, data) {
 
 export async function updateWorkflowSettings(ctx, data) {
   requirePerm(ctx, "settings.manage");
+  if (data.requireMfa && !ctx.user.mfaEnabledAt) throw new AppError("Turn on two-factor authentication for your own account (Account → Two-factor authentication) before requiring it for everyone.");
   const settings = { ...(ctx.org.settings || {}), ...data };
   await prisma.organization.update({ where: { id: ctx.orgId }, data: { settings } });
   await writeAudit(prisma, { orgId: ctx.orgId, actorId: ctx.userId, action: "org.workflows", entityType: "Organization", entityId: ctx.orgId, summary: "Updated approval workflows and alert thresholds", before: ctx.org.settings, after: settings, ip: ctx.ip });

@@ -1,3 +1,6 @@
+import { emitEvent } from "@/server/platform/webhooks";
+import { runAutomations } from "@/server/platform/automation";
+import { appUrl } from "@/lib/email";
 import { prisma } from "@/lib/db";
 import { requirePerm } from "@/lib/context";
 import { writeAudit } from "@/lib/audit";
@@ -89,6 +92,7 @@ export async function runDetection(org, { now = new Date(), actorId = null } = {
   const existing = await prisma.costFinding.findMany({ where: { orgId: org.id }, select: { id: true, fingerprint: true, status: true } });
   const byFp = new Map(existing.map((e) => [e.fingerprint, e]));
   let created = 0, refreshed = 0;
+  const newFindings = [];
   const seen = new Set();
   for (const f of findings) {
     if (seen.has(f.fingerprint)) continue;
@@ -99,14 +103,19 @@ export async function runDetection(org, { now = new Date(), actorId = null } = {
       await prisma.costFinding.update({ where: { id: ex.id }, data: { ...data, ...(ex.status === "RESOLVED" ? { status: "OPEN" } : {}) } });
       refreshed++;
     } else {
-      await prisma.costFinding.create({ data: { ...data, orgId: org.id, fingerprint: f.fingerprint, detectedAt: now } });
+      const row = await prisma.costFinding.create({ data: { ...data, orgId: org.id, fingerprint: f.fingerprint, detectedAt: now } });
+      newFindings.push(row);
       created++;
     }
   }
   const stale = existing.filter((e) => e.status === "OPEN" && !seen.has(e.fingerprint)).map((e) => e.id);
   if (stale.length) await prisma.costFinding.updateMany({ where: { id: { in: stale } }, data: { status: "RESOLVED" } });
   if (actorId) await writeAudit(prisma, { orgId: org.id, actorId, action: "cost.detect", entityType: "CostFinding", summary: `Ran leakage detection: ${created} new, ${refreshed} refreshed, ${stale.length} no longer detected` });
-  return { created, refreshed, resolved: stale.length, total: seen.size };
+  for (const f of newFindings) {
+    await emitEvent(prisma, org.id, "finding.detected", { id: f.id, type: f.type, title: f.title, confidence: f.confidence, estimatedAnnualImpact: f.impactAmount === null ? null : String(f.impactAmount), currency: org.baseCurrency, departments: f.departments, url: appUrl(`/o/${org.slug}/cost/leakage`) });
+  }
+  const automation = await runAutomations(org, newFindings, { now });
+  return { created, refreshed, resolved: stale.length, total: seen.size, automation };
 }
 
 export async function runDetectionForCtx(ctx) {

@@ -13,6 +13,7 @@ import { createRequire } from "node:module";
 // Works with a project-local or a globally installed Playwright (npm i -D playwright).
 const { chromium } = createRequire(import.meta.url)("playwright");
 import { mkdirSync } from "node:fs";
+import { totp } from "../src/lib/security/totp.js";
 
 const BASE = process.env.BASE_URL || "http://localhost:3000";
 const PASSWORD = process.env.SEED_PASSWORD || "Demo@12345";
@@ -231,6 +232,119 @@ try {
   checks++;
   if ((await other.page.request.get(`${BASE}/api/v1/cost/transactions?org=northwind-digital`)).status() !== 404) failures.push("other tenant can reach Northwind cost API");
   await other.context.close();
+
+  // ── Platform: assistant, automation, scheduled reports (CFO) ──
+  const cf2 = { who: "cfo", ...(await signIn(browser, "cfo@northwind.test")) };
+  await visit(cf2, `${ORG}/cost/assistant`, { text: "How the assistant works" });
+  checks++;
+  await cf2.page.fill('input[name="question"]', "How much have we actually saved?");
+  await cf2.page.getByRole("button", { name: "Ask", exact: true }).click();
+  const ans = cf2.page.locator('[data-testid="assistant-answer"]').first();
+  await ans.waitFor({ timeout: 15000 }).catch(() => failures.push("assistant: no answer"));
+  if (!(await ans.innerText().catch(() => "")).includes("Verified net savings")) failures.push("assistant: savings answer missing verified figure");
+  if (SHOTS) await cf2.page.screenshot({ path: `${OUT}/40-cost-assistant.png` });
+  checks++;
+  await cf2.page.getByRole("button", { name: "Who are our top suppliers?" }).click();
+  await cf2.page.locator('[data-testid="assistant-answer"][data-intent="TOP_SUPPLIERS"]').waitFor({ timeout: 15000 }).catch(() => failures.push("assistant: example question gave no answer"));
+
+  await visit(cf2, `${ORG}/cost/automation`);
+  checks++;
+  const ruleName = `E2E rule ${Date.now()}`;
+  await cf2.page.getByRole("button", { name: "New rule" }).click();
+  await cf2.page.fill('input[name="name"]', ruleName);
+  await cf2.page.getByRole("dialog").getByText("Chief Financial Officer", { exact: true }).first().click();
+  await cf2.page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
+  const rule = cf2.page.locator('[data-testid="automation-rule"]', { hasText: ruleName });
+  await rule.waitFor({ timeout: 15000 }).catch(() => failures.push("automation: rule not saved"));
+  checks++;
+  await rule.getByRole("button", { name: "Dry run" }).click();
+  await rule.locator('[data-testid="rule-preview"]').waitFor({ timeout: 15000 }).catch(() => failures.push("automation: dry run gave no result"));
+  if (SHOTS) await cf2.page.screenshot({ path: `${OUT}/41-cost-automation.png` });
+
+  await visit(cf2, `${ORG}/reports/scheduled`, { text: "Delivered to me" });
+  checks++;
+  const schedName = `E2E schedule ${Date.now()}`;
+  await cf2.page.getByRole("button", { name: "Schedule a report" }).click();
+  await cf2.page.fill('input[name="name"]', schedName);
+  await cf2.page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
+  const srow = cf2.page.locator("tr", { hasText: schedName });
+  await srow.waitFor({ timeout: 15000 }).catch(() => failures.push("schedule: not saved"));
+  await srow.getByRole("button", { name: "Run now" }).click();
+  await cf2.page.getByText(/Delivered to 1 recipient/).waitFor({ timeout: 20000 }).catch(() => failures.push("schedule: run now did not deliver"));
+  await cf2.page.reload({ waitUntil: "networkidle" });
+  checks++;
+  const dl = await cf2.page.locator('a[href^="/api/report-runs/"]').first().getAttribute("href").catch(() => null);
+  const dlRes = dl ? await cf2.page.request.get(`${BASE}${dl}`) : null;
+  if (!dlRes || dlRes.status() !== 200) failures.push(`schedule: delivered report download HTTP ${dlRes?.status()}`);
+  if (SHOTS) await cf2.page.screenshot({ path: `${OUT}/42-scheduled-reports.png` });
+  await visit(cf2, `${ORG}/settings/integrations`, { expect: "denied" });
+  await cf2.context.close();
+
+  // ── Platform: API keys (IT admin) ──
+  const ita = { who: "itadmin", ...(await signIn(browser, "itadmin@northwind.test")) };
+  await visit(ita, `${ORG}/settings/integrations`, { text: "API keys" });
+  checks++;
+  await ita.page.getByRole("button", { name: "New API key" }).click();
+  await ita.page.fill('input[name="name"]', "E2E key");
+  await ita.page.getByRole("dialog").getByRole("button", { name: "Create key" }).click();
+  const apiKey = (await ita.page.locator('[data-testid="one-time-secret"]').innerText({ timeout: 15000 }).catch(() => "")).trim();
+  if (!apiKey.startsWith("ciq_")) failures.push("api key: not shown after creation");
+  if (SHOTS) await ita.page.screenshot({ path: `${OUT}/43-integrations.png` });
+  const { request } = createRequire(import.meta.url)("playwright");
+  const anon = await request.newContext();
+  checks++;
+  const k1 = await anon.get(`${BASE}/api/v1/cost/overview?org=northwind-digital`, { headers: { authorization: `Bearer ${apiKey}` } });
+  if (k1.status() !== 200 || (await k1.json()).data?.scope !== "organization") failures.push(`api key: overview HTTP ${k1.status()}`);
+  checks++;
+  if ((await anon.get(`${BASE}/api/v1/cost/overview?org=northwind-digital`, { headers: { authorization: "Bearer ciq_invalid" } })).status() !== 401) failures.push("api key: invalid key not rejected");
+  checks++;
+  if ((await anon.get(`${BASE}/api/v1/cost/overview?org=bluefin-studio`, { headers: { authorization: `Bearer ${apiKey}` } })).status() !== 401) failures.push("api key: works for another org");
+  await ita.page.getByRole("button", { name: "Done", exact: true }).click();
+  await ita.page.locator("tr", { hasText: "E2E key" }).first().getByRole("button", { name: "Revoke" }).click();
+  await ita.page.getByRole("button", { name: "Confirm", exact: true }).click();
+  await ita.page.getByText("Key revoked").waitFor({ timeout: 15000 }).catch(() => {});
+  checks++;
+  if ((await anon.get(`${BASE}/api/v1/cost/overview?org=northwind-digital`, { headers: { authorization: `Bearer ${apiKey}` } })).status() !== 401) failures.push("api key: revoked key still works");
+  await anon.dispose();
+  await ita.context.close();
+
+  // ── Platform: two-factor sign-in (auditor) ──
+  const au = { who: "auditor", ...(await signIn(browser, "auditor@northwind.test")) };
+  await visit(au, "/account", { text: "Two-factor authentication" });
+  checks++;
+  await au.page.getByRole("button", { name: "Set up", exact: true }).click();
+  const mfaSecret = (await au.page.locator("#mfa-secret").innerText({ timeout: 15000 })).trim();
+  await au.page.fill('input[name="code"]', totp(mfaSecret));
+  await au.page.getByRole("button", { name: "Turn on" }).click();
+  const codesText = await au.page.locator("#mfa-recovery-codes").innerText({ timeout: 15000 }).catch(() => "");
+  const recovery = codesText.split(/\s+/).filter(Boolean);
+  if (recovery.length !== 10) failures.push(`mfa: expected 10 recovery codes, got ${recovery.length}`);
+  if (SHOTS) await au.page.screenshot({ path: `${OUT}/44-mfa-codes.png` });
+  await au.page.getByRole("button", { name: "I have saved them" }).click();
+  await au.context.close();
+  checks++;
+  const mctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const mp2 = await mctx.newPage();
+  await mp2.goto(`${BASE}/login`);
+  await mp2.fill('input[name="email"]', "auditor@northwind.test");
+  await mp2.fill('input[name="password"]', PASSWORD);
+  await mp2.click('button[type="submit"]');
+  await mp2.locator('input[name="code"]').waitFor({ timeout: 15000 }).catch(() => failures.push("mfa: no code prompt after password"));
+  if (!mp2.url().includes("/login")) failures.push("mfa: signed in without a second factor");
+  if (SHOTS) await mp2.screenshot({ path: `${OUT}/45-mfa-login.png` });
+  await mp2.fill('input[name="code"]', "000000");
+  await mp2.click('button[type="submit"]');
+  await mp2.getByText("That code is not valid.").waitFor({ timeout: 15000 }).catch(() => failures.push("mfa: wrong code not rejected"));
+  await mp2.fill('input[name="code"]', recovery[0] || "none");
+  await mp2.click('button[type="submit"]');
+  await mp2.waitForURL((u) => !u.pathname.startsWith("/login"), { timeout: 20000 }).catch(() => failures.push("mfa: recovery code did not sign in"));
+  // Leave the demo account as it was.
+  await mp2.goto(`${BASE}/account`, { waitUntil: "networkidle" });
+  await mp2.fill('input[name="password"]', PASSWORD);
+  await mp2.locator('input[name="code"]').last().fill(recovery[1] || "none");
+  await mp2.getByRole("button", { name: "Turn off" }).click();
+  await mp2.getByText("Two-factor authentication turned off").waitFor({ timeout: 15000 }).catch(() => failures.push("mfa: could not turn off"));
+  await mctx.close();
 
   // ── Super admin ──
   const sa = { who: "superadmin", ...(await signIn(browser, "superadmin@taskflow.local")) };

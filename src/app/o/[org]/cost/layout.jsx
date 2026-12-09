@@ -27,6 +27,8 @@ export default async function CostLayout({ children, params }) {
     { href: `${b}/budgets`, label: "Budgets" },
     manage && all && { href: `${b}/workforce`, label: "Workforce & branches" },
     manage && all && { href: `${b}/imports`, label: "Imports", prefix: true },
+    { href: `${b}/assistant`, label: "Assistant" },
+    hasPerm(ctx, "automation.manage") && { href: `${b}/automation`, label: "Automation" },
   ].filter(Boolean);
   const deptName = !all && ctx.membership.departmentId ? (await prisma.department.findUnique({ where: { id: ctx.membership.departmentId }, select: { name: true } }))?.name : null;
   return (

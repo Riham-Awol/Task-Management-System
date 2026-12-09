@@ -44,6 +44,7 @@ export function WorkflowForm({ orgSlug, settings }) {
         { name: "notifyManagerOnOverdue", label: "Notify project managers about overdue tasks", type: "checkbox" },
         { name: "requireTaskReview", label: "Require manager review before tasks count as done", type: "checkbox" },
         { name: "requireClientMilestoneApproval", label: "Require client approval for all milestones by default", type: "checkbox" },
+        { name: "requireMfa", label: "Require two-factor authentication for every member", type: "checkbox", help: "Members without it are sent to Account to set it up before they can continue. Turn it on for yourself first." },
       ]} />
   );
 }

@@ -43,6 +43,8 @@ const PRIORITY = z.enum(["LOW", "MEDIUM", "HIGH", "URGENT"]);
 export const password = z.string().min(8, "Password must be at least 8 characters").max(128).refine((v) => /[A-Za-z]/.test(v) && /\d/.test(v), "Password must contain letters and numbers");
 export const registerSchema = z.object({ name: str(100), email, password, orgName: optStr(100), inviteToken: optStr(200) });
 export const loginSchema = z.object({ email, password: z.string().min(1, "Password is required").max(128) });
+export const mfaCodeSchema = z.object({ code: z.string().trim().min(6, "Enter the 6-digit code or a recovery code").max(20) });
+export const mfaDisableSchema = z.object({ password: z.string().min(1).max(128), code: z.string().trim().min(6).max(20) });
 export const forgotSchema = z.object({ email });
 export const resetSchema = z.object({ token: str(200), password });
 export const profileSchema = z.object({ name: str(100), title: optStr(100), phone: optStr(40), timezone: str(60) });
@@ -77,6 +79,7 @@ export const workflowSettingsSchema = z.object({
   requireClientMilestoneApproval: bool,
   healthAtRiskOverduePct: int(1, 100),
   healthDelayedOverduePct: int(1, 100),
+  requireMfa: bool,
 });
 export const inviteSchema = z.object({ email, roleId: id, clientId: optId });
 export const memberUpdateSchema = z.object({ membershipId: id, roleId: id, departmentId: optId, clientId: optId, jobTitle: optStr(100), weeklyCapacityHours: int(0, 168), status: z.enum(["ACTIVE", "SUSPENDED"]) });

@@ -3,11 +3,29 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { EntityForm } from "@/components/forms/entity-form";
 import { Alert } from "@/components/ui/misc";
-import { loginAction, registerAction, forgotPasswordAction, resetPasswordAction } from "@/server/actions/auth";
-import { loginSchema, registerSchema, forgotSchema, resetSchema } from "@/lib/validation";
+import { loginAction, mfaLoginAction, registerAction, forgotPasswordAction, resetPasswordAction } from "@/server/actions/auth";
+import { loginSchema, mfaCodeSchema, registerSchema, forgotSchema, resetSchema } from "@/lib/validation";
 
 export function LoginForm({ next, inviteToken, email }) {
   const router = useRouter();
+  const [challenge, setChallenge] = useState(null);
+  if (challenge) {
+    return (
+      <div className="space-y-3">
+        <Alert tone="blue" title="Two-factor authentication">Enter the 6-digit code from your authenticator app, or one of your recovery codes.</Alert>
+        <EntityForm
+          schema={mfaCodeSchema}
+          defaultValues={{ code: "", next: challenge.next, inviteToken: challenge.inviteToken }}
+          fields={[{ name: "code", label: "Authentication code", col: 2, autoComplete: "one-time-code", placeholder: "123456" }]}
+          action={mfaLoginAction}
+          submitLabel="Verify"
+          successMessage={null}
+          onSuccess={(d) => router.push(d.redirect)}
+        />
+        <button type="button" className="text-sm text-muted-foreground underline" onClick={() => setChallenge(null)}>Use a different account</button>
+      </div>
+    );
+  }
   return (
     <EntityForm
       schema={loginSchema}
@@ -19,7 +37,7 @@ export function LoginForm({ next, inviteToken, email }) {
       action={loginAction}
       submitLabel="Sign in"
       successMessage={null}
-      onSuccess={(d) => router.push(d.redirect)}
+      onSuccess={(d) => (d.mfa ? setChallenge(d) : router.push(d.redirect))}
     />
   );
 }

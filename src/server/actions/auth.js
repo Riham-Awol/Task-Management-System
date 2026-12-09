@@ -8,6 +8,10 @@ import { toActionError } from "@/lib/action";
 import { AppError } from "@/lib/errors";
 import { registerSchema, loginSchema, forgotSchema, resetSchema, profileSchema, changePasswordSchema, orgCreateSchema } from "@/lib/validation";
 import * as auth from "@/server/auth";
+import * as mfa from "@/server/mfa";
+import { mfaCodeSchema, mfaDisableSchema } from "@/lib/validation";
+
+const MFA_COOKIE = "tf_mfa";
 
 async function limited(key, limit, windowSec) {
   const ip = clientIp(await headers()) || "unknown";
@@ -58,13 +62,76 @@ export async function loginAction(_slug, input) {
     const data = loginSchema.parse(input);
     await limited(`login:${data.email}`, 10, 900);
     const user = await auth.authenticate(data);
+    const next = typeof input?.next === "string" && input.next.startsWith("/") && !input.next.startsWith("//") ? input.next : null;
+    if (user.mfaEnabledAt) {
+      // No session yet: the second factor is checked by mfaLoginAction.
+      const token = await auth.issueMfaChallenge(user.id);
+      (await cookies()).set(MFA_COOKIE, token, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production" && (process.env.APP_URL || "").startsWith("https"), path: "/", maxAge: 300 });
+      return { mfa: true, next, inviteToken: input?.inviteToken || null };
+    }
     await createSession(user.id);
     if (input?.inviteToken) {
       const org = await auth.acceptInvitation(input.inviteToken, user);
       return { redirect: `/o/${org.slug}/dashboard` };
     }
-    const next = typeof input?.next === "string" && input.next.startsWith("/") && !input.next.startsWith("//") ? input.next : null;
     return { redirect: next || (await postLoginPath(user)) };
+  });
+}
+
+export async function mfaLoginAction(_slug, input) {
+  return wrap(async () => {
+    const jar = await cookies();
+    const challenge = await auth.findMfaChallenge(jar.get(MFA_COOKIE)?.value);
+    if (!challenge) throw new AppError("This sign-in attempt has expired. Sign in again.");
+    if (!(await auth.rateLimit(`mfa:${challenge.userId}`, 5, 900))) throw new AppError("Too many attempts. Please wait a few minutes and try again.");
+    const { code } = mfaCodeSchema.parse(input);
+    const method = await mfa.verifySecondFactor(challenge.userId, code);
+    if (!method) throw new AppError("That code is not valid.");
+    await auth.completeMfaChallenge(challenge.id);
+    jar.delete(MFA_COOKIE);
+    await createSession(challenge.userId);
+    const user = await prisma.user.findUnique({ where: { id: challenge.userId } });
+    if (input?.inviteToken) {
+      const org = await auth.acceptInvitation(input.inviteToken, user);
+      return { redirect: `/o/${org.slug}/dashboard` };
+    }
+    const next = typeof input?.next === "string" && input.next.startsWith("/") && !input.next.startsWith("//") ? input.next : null;
+    const left = method === "recovery" ? user.mfaRecoveryCodes.length : null;
+    return { redirect: next || (await postLoginPath(user)), recoveryCodesLeft: left };
+  });
+}
+
+async function signedInUser() {
+  const user = await getCurrentUser();
+  if (!user) throw new AppError("Sign in first.");
+  return user;
+}
+
+export async function startMfaAction() {
+  return wrap(async () => mfa.startMfaEnrollment((await signedInUser()).id));
+}
+
+export async function confirmMfaAction(_slug, input) {
+  return wrap(async () => {
+    const user = await signedInUser();
+    await limited(`mfa-setup:${user.id}`, 10, 900);
+    return mfa.confirmMfaEnrollment(user.id, mfaCodeSchema.parse(input).code);
+  });
+}
+
+export async function disableMfaAction(_slug, input) {
+  return wrap(async () => {
+    const user = await signedInUser();
+    await limited(`mfa-off:${user.id}`, 5, 900);
+    await mfa.disableMfa(user.id, mfaDisableSchema.parse(input));
+  });
+}
+
+export async function regenerateRecoveryCodesAction(_slug, input) {
+  return wrap(async () => {
+    const user = await signedInUser();
+    await limited(`mfa-codes:${user.id}`, 5, 900);
+    return mfa.regenerateRecoveryCodes(user.id, mfaCodeSchema.parse(input).code);
   });
 }
 

@@ -28,7 +28,7 @@ export default async function ReportsPage({ params, searchParams }) {
         {reports.map((r) => <Link key={r.key} href={`?report=${r.key}&${keep}`} className={cn("block rounded-md px-3 py-2 text-sm", r.key === key ? "bg-primary text-white" : "text-slate-700 hover:bg-muted")}>{r.title}</Link>)}
       </nav>
       <div className="min-w-0 space-y-4">
-        <PageHeader title={data.title} description={data.subtitle} actions={["pdf", "xlsx", "csv"].map((f) => <Button key={f} asChild size="sm" variant="outline"><a href={`/api/export/${key}?${qs}&format=${f}`}><FileDown /> {f.toUpperCase()}</a></Button>)} />
+        <PageHeader title={data.title} description={data.subtitle} actions={[...["pdf", "xlsx", "csv"].map((f) => <Button key={f} asChild size="sm" variant="outline"><a href={`/api/export/${key}?${qs}&format=${f}`}><FileDown /> {f.toUpperCase()}</a></Button>), <Button key="sched" asChild size="sm" variant="ghost"><Link href={`/o/${ctx.org.slug}/reports/scheduled`}>Scheduled reports</Link></Button>]} />
         <FilterBar filters={[{ name: "projectId", label: "Project", options: projects }, { name: "userId", label: "Employee", options: members }, { name: "from", label: "From", type: "date" }, { name: "to", label: "To", type: "date" }]} />
         {data.summary?.length > 0 && <div className="grid grid-cols-2 gap-3 md:grid-cols-4">{data.summary.map((s) => <Stat key={s.label} label={s.label} value={s.value} />)}</div>}
         <div className="overflow-x-auto rounded-lg border bg-white">

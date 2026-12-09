@@ -5,13 +5,15 @@ import { sha256 } from "@/lib/auth/crypto";
 import { prisma } from "@/lib/db";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { ProfileForm, PasswordForm, RevokeSession } from "./client";
+import { ProfileForm, PasswordForm, RevokeSession, MfaCard } from "./client";
+import { Alert } from "@/components/ui/misc";
 import { fmtDateTime } from "@/lib/utils";
 import { ArrowLeft } from "lucide-react";
 
 export const metadata = { title: "Account" };
 
-export default async function AccountPage() {
+export default async function AccountPage({ searchParams }) {
+  const sp = await searchParams;
   const user = await requireUser();
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
   const current = token ? sha256(token) : null;
@@ -20,9 +22,14 @@ export default async function AccountPage() {
     <div className="mx-auto max-w-3xl space-y-6 px-4 py-10">
       <Link href="/orgs" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" /> Back to workspaces</Link>
       <h1 className="text-2xl font-semibold">Profile &amp; security</h1>
+      {sp?.mfa === "required" && !user.mfaEnabledAt && <Alert tone="amber" title="Two-factor authentication required">Your organization requires two-factor authentication. Set it up below to continue.</Alert>}
       <Card>
         <CardHeader><CardTitle>Profile</CardTitle><CardDescription>{user.email} {user.emailVerifiedAt ? <Badge tone="green">Verified</Badge> : <Link href="/verify-email" className="text-primary underline">Verify email</Link>}</CardDescription></CardHeader>
         <CardContent><ProfileForm user={{ name: user.name, title: user.title || "", phone: user.phone || "", timezone: user.timezone }} /></CardContent>
+      </Card>
+      <Card id="mfa">
+        <CardHeader><CardTitle>Two-factor authentication</CardTitle><CardDescription>Codes from an authenticator app. No SMS or paid service is used.</CardDescription></CardHeader>
+        <CardContent><MfaCard enabled={!!user.mfaEnabledAt} recoveryLeft={user.mfaRecoveryCodes.length} /></CardContent>
       </Card>
       <Card>
         <CardHeader><CardTitle>Change password</CardTitle><CardDescription>Other sessions are signed out when you change your password.</CardDescription></CardHeader>
