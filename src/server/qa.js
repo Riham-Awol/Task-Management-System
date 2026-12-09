@@ -119,7 +119,7 @@ export async function decideChangeRequest(ctx, { changeRequestId, status, note, 
   await prisma.$transaction(async (tx) => {
     await tx.changeRequest.update({ where: { id: cr.id }, data: { status, decidedById: ctx.userId, decidedAt: new Date(), decisionNote: note } });
     if (status === "APPROVED" && applyToBudget) {
-      if (!hasPerm(ctx, "finance.manage") && !hasPerm(ctx, "project.edit")) throw new ForbiddenError("You cannot change project financials.");
+      if (!hasPerm(ctx, "finance.manage")) throw new ForbiddenError("You cannot change project financials.");
       const p = cr.project;
       const newContract = D(p.contractValue).plus(D(cr.costImpact)).toFixed(2);
       const newDeadline = p.deadline && cr.scheduleImpactDays ? new Date(p.deadline.getTime() + cr.scheduleImpactDays * 86400000) : p.deadline;
