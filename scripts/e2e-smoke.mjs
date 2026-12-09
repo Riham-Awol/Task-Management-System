@@ -131,10 +131,105 @@ try {
   await visit(client, `${ORG}/finance`, { expect: "denied" });
   await client.context.close();
 
+  // ── CostIQ: CFO sees every cost page ──
+  const cfo = { who: "cfo", ...(await signIn(browser, "cfo@northwind.test")) };
+  const C = `${ORG}/cost`;
+  for (const [p, shot, text] of [
+    ["", "30-cost-overview", "Verified net savings"], ["/spend", "31-cost-spend", "Office rent"], ["/spend?category=FUEL", null, "Fleet fuel"],
+    ["/leakage", "32-cost-leakage", "still assigned to former employees"], ["/leakage?status=CONVERTED", null], ["/opportunities", "33-cost-opportunities", "Renegotiate courier contract"],
+    ["/verification", "34-cost-verification", "Verified"], ["/saas", "35-cost-saas", "Slack Pro"], ["/procurement", null, "PO-"],
+    ["/invoices", "36-cost-invoices", "AC-1187"], ["/suppliers", null, "Acme Office Supplies"], ["/budgets", null, "Operations — current quarter"],
+    ["/workforce", null, "Yared Alemu"], ["/imports", null],
+  ]) await visit(cfo, `${C}${p}`, { shot, text });
+  const oppHref = await (async () => { await visit(cfo, `${C}/opportunities`); return firstHref(cfo, 'a[href*="/cost/opportunities/"]'); })();
+  await visit(cfo, oppHref, { shot: "37-cost-opportunity", text: "History" });
+  await visit(cfo, `${C}/invoices`);
+  await visit(cfo, await firstHref(cfo, 'a[href*="/cost/invoices/c"]'), { shot: "38-cost-invoice-match", text: "need review" });
+  await visit(cfo, `${C}/procurement`);
+  await visit(cfo, await firstHref(cfo, 'a[href*="/cost/procurement/c"]'), { text: "Items" });
+  await visit(cfo, `${C}/saas`);
+  await visit(cfo, await firstHref(cfo, 'a[href*="/cost/saas/c"]'), { text: "Price history" });
+  await visit(cfo, `${C}/suppliers`);
+  await visit(cfo, await firstHref(cfo, 'a[href*="/cost/suppliers/c"]'), { text: "Spend, last 12 months" });
+  // Exports & API
+  for (const r of ["cost-spend", "cost-leakage", "cost-savings", "cost-executive"]) {
+    checks++;
+    const res = await cfo.page.request.get(`${BASE}/api/export/${r}?org=northwind-digital&format=xlsx`);
+    if (res.status() !== 200 || !(res.headers()["content-type"] || "").includes("spreadsheet")) failures.push(`cfo export ${r}: HTTP ${res.status()}`);
+  }
+  checks++;
+  const api = await cfo.page.request.get(`${BASE}/api/v1/cost/overview?org=northwind-digital`);
+  const apiBody = await api.json().catch(() => ({}));
+  if (api.status() !== 200 || apiBody.data?.scope !== "organization" || !(apiBody.data?.savings?.verified?.net > 0)) failures.push(`cfo api overview: HTTP ${api.status()} scope=${apiBody.data?.scope}`);
+  // Interactive: run detection from the UI
+  checks++;
+  await cfo.page.goto(`${BASE}${C}/leakage`, { waitUntil: "networkidle" });
+  await cfo.page.getByRole("button", { name: "Run detection now" }).click();
+  await cfo.page.getByText("Detection finished").waitFor({ timeout: 15000 }).catch(() => failures.push("cfo: run detection gave no confirmation"));
+  await cfo.context.close();
+
+  // ── CostIQ: procurement creates, CFO only approves (segregation of duties) ──
+  const pr = { who: "procurement", ...(await signIn(browser, "procurement@northwind.test")) };
+  await visit(pr, `${C}/procurement/new`, { text: "New purchase order" });
+  await visit(pr, `${C}/invoices/new?po=x`, { text: "Record supplier invoice" });
+  await pr.context.close();
+  const cfo2 = { who: "cfo", ...(await signIn(browser, "cfo@northwind.test")) };
+  await visit(cfo2, `${C}/procurement/new`, { expect: "denied" });
+  await cfo2.context.close();
+
+  // ── CostIQ: import a CSV through the UI (preview → commit) ──
+  const imp = { who: "owner-import", ...(await signIn(browser, "owner@northwind.test")) };
+  checks++;
+  await imp.page.goto(`${BASE}${C}/imports`, { waitUntil: "networkidle" });
+  const run = Date.now().toString(36);
+  const csv = `date,description,amount,currency,supplier,department,category,reference\n2026-11-02,E2E stationery ${run},42.50,USD,Addis Print House,Operations,PROCUREMENT,E2E-${run}\n2026-11-02,E2E stationery ${run},42.50,USD,Addis Print House,Operations,PROCUREMENT,E2E-${run}\nbad-date,Broken row,abc,USD,,,,\n`;
+  await imp.page.setInputFiles("#imp-file", { name: "e2e.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
+  await imp.page.getByRole("button", { name: /Validate/ }).click();
+  await imp.page.waitForURL(/\/cost\/imports\/c/, { timeout: 20000 }).catch(() => failures.push("import: preview page did not open"));
+  const prev = await imp.page.locator("body").innerText();
+  if (!/Duplicate of row 2/.test(prev) || !/not a valid/.test(prev)) failures.push("import preview: duplicate or error row not flagged");
+  if (SHOTS) await imp.page.screenshot({ path: `${OUT}/39-cost-import-preview.png` });
+  await imp.page.getByRole("button", { name: "Import valid rows" }).click();
+  await imp.page.getByText("Import committed").waitFor({ timeout: 15000 }).catch(() => failures.push("import: commit gave no confirmation"));
+  checks++;
+  await visit(imp, `${C}/spend?q=${run}`, { text: `E2E stationery ${run}` });
+  const rowsFound = await imp.page.locator("tbody tr", { hasText: `E2E stationery ${run}` }).count();
+  if (rowsFound !== 1) failures.push(`import: expected exactly 1 imported row, found ${rowsFound}`);
+  await imp.context.close();
+
+  // ── CostIQ: department scope, read-only and no-access roles ──
+  const dm = { who: "opsmanager", ...(await signIn(browser, "opsmanager@northwind.test")) };
+  const dmSpend = await visit(dm, `${C}/spend`, { text: "Operations department only" });
+  checks++; if (/Social media campaign|Zoom Business — Sales|Slack Pro/.test(dmSpend)) failures.push("opsmanager sees other departments' spend");
+  await visit(dm, `${C}/suppliers`, { expect: "denied" });
+  await visit(dm, `${C}/imports`, { expect: "denied" });
+  checks++;
+  const dmApi = await (await dm.page.request.get(`${BASE}/api/v1/cost/overview?org=northwind-digital`)).json();
+  if (dmApi.data?.scope !== "department") failures.push("opsmanager api is not department-scoped");
+  await dm.context.close();
+
+  const aud = { who: "auditor", ...(await signIn(browser, "auditor@northwind.test")) };
+  const audSpend = await visit(aud, `${C}/spend`, { text: "Office rent" });
+  checks++; if (/Record spend/.test(audSpend)) failures.push("auditor sees a write action on spend");
+  await visit(aud, `${C}/verification`);
+  await visit(aud, `${ORG}/audit`);
+  await aud.context.close();
+
+  const emp = { who: "employee", ...(await signIn(browser, "employee@northwind.test")) };
+  await visit(emp, `${C}`, { expect: "denied" });
+  await visit(emp, `${C}/leakage`, { expect: "denied" });
+  checks++;
+  const empApi = await emp.page.request.get(`${BASE}/api/v1/cost/overview?org=northwind-digital`);
+  if (empApi.status() !== 403) failures.push(`employee api overview: expected 403, got ${empApi.status()}`);
+  await emp.context.close();
+
   // ── Other tenant cannot reach Northwind ──
   const other = { who: "bluefin-owner", ...(await signIn(browser, "owner@bluefin.test")) };
   await visit(other, `${ORG}/dashboard`, { expect: "denied" });
   await visit(other, `${projectHref}`, { expect: "denied" });
+  await visit(other, `${ORG}/cost`, { expect: "denied" });
+  checks++;
+  if ((await other.page.request.get(`${BASE}/api/v1/cost/transactions?org=northwind-digital`)).status() !== 404) failures.push("other tenant can reach Northwind cost API");
   await other.context.close();
 
   // ── Super admin ──

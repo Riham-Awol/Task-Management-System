@@ -4,11 +4,11 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   LayoutDashboard, Gauge, UserCircle, FolderKanban, ListChecks, Flag, Timer, Bug, Building2, Wallet, FileBarChart,
-  Users, TrendingUp, MessagesSquare, FileText, ScrollText, Archive, Settings, ChevronsLeft, Menu, X,
+  Users, TrendingUp, MessagesSquare, FileText, ScrollText, Archive, Settings, PiggyBank, SearchCheck, BadgeDollarSign, ChevronsLeft, Menu, X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-const ICONS = { LayoutDashboard, Gauge, UserCircle, FolderKanban, ListChecks, Flag, Timer, Bug, Building2, Wallet, FileBarChart, Users, TrendingUp, MessagesSquare, FileText, ScrollText, Archive, Settings };
+const ICONS = { LayoutDashboard, Gauge, UserCircle, FolderKanban, ListChecks, Flag, Timer, Bug, Building2, Wallet, FileBarChart, Users, TrendingUp, MessagesSquare, FileText, ScrollText, Archive, Settings, PiggyBank, SearchCheck, BadgeDollarSign };
 
 export function Sidebar({ nav, org, children }) {
   const pathname = usePathname();

@@ -122,11 +122,11 @@ No integration is shown as connected unless its credentials are stored encrypted
 |---|---|---|
 | 1 | Repository analysis, architecture, ERD, API contracts, plan | **Done** (this document) |
 | 2 | Schema + migrations, cost permissions, 7 new default roles, department data scope, role sync for existing orgs | **Done** (tested) |
-| 3 | Cost dashboard | **Backend done** (`costOverview`, `/api/v1/cost/overview`, tested). Pages: **in progress** |
-| 4 | Spend ledger, suppliers, subscriptions + licenses, workforce register, budgets, procurement (PO → approval → receipt), supplier invoices with three-way match | **Backend done** (services, actions, read API, tested). Pages: **in progress** |
-| 5 | CSV/XLSX imports with validation, preview, duplicates, history | **Backend done** (tested). Upload page: **in progress**. API keys, webhooks and live connectors: **remaining** |
-| 6 | Leakage detection engine (rules + nightly job) | **Done** (unit + integration tested). Findings page: **in progress** |
-| 7 | Savings opportunities lifecycle + verification engine | **Backend done** (full workflow tested). Pages: **in progress** |
+| 3 | Cost dashboard | **Done** — `/o/<org>/cost`, API, executive report; e2e tested |
+| 4 | Spend ledger, suppliers, subscriptions + licenses, workforce register, budgets, procurement (PO → approval → receipt), supplier invoices with three-way match | **Done** — pages for spend, suppliers, SaaS, workforce, budgets, procurement, invoices; e2e tested |
+| 5 | CSV/XLSX imports with validation, preview, duplicates, history | File imports **done** (upload, preview, commit, history; e2e tested). API keys, webhooks and live connectors: **remaining** |
+| 6 | Leakage detection engine (rules + nightly job) | **Done** — Leakage page with evidence, dismiss/convert; nightly job |
+| 7 | Savings opportunities lifecycle + verification engine | **Done** — opportunity pages, lifecycle, independent verification; e2e tested |
 | 8 | Cross-department rules (IT×HR, procurement×finance, branch comparison) | **Done** within the Phase 6 engine |
 | 9 | AI assistant (provider-independent, evidence-grounded) | Remaining. Needs an LLM API key. |
 | 10 | Automation rule builder, BullMQ | Remaining |
@@ -138,7 +138,17 @@ Section 7 is kept up to date as phases land.
 
 ## 7. What you (the owner) need to do
 
-Nothing is needed for phases 1–8. They run on PostgreSQL alone. Later phases need:
+Phases 1–8 run on PostgreSQL alone. To get them running:
+
+1. `cp .env.example .env` and set `DATABASE_URL` and `AUTH_SECRET` (any long random string).
+2. `npm install`
+3. `npm run db:migrate` — creates the CostIQ tables.
+4. `npm run roles:sync` — only if you already had organizations; adds the new CostIQ roles and permissions to them.
+5. `npm run db:seed` — optional demo data (clearly labelled "Demo organization"). Logins such as `cfo@northwind.test` / `Demo@12345`.
+6. `npm run build && npm start`, then open `/o/<org>/cost`.
+7. Schedule `npm run jobs` once a night (cron or your host's scheduler). It re-runs leakage detection and clears stale import previews.
+
+Later phases need:
 
 1. **AI assistant (Phase 9).** Choose a provider and create an API key, then put it in `.env` as `AI_PROVIDER` and `AI_API_KEY`. Never paste it in chat.
 2. **Google Workspace / Microsoft 365 / AWS (Phase 5).** Create the app registration or IAM role listed in section 5 and give its client id and secret to the app's Integrations page.

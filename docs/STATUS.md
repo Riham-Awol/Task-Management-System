@@ -98,6 +98,10 @@ The smoke test found and fixed four real bugs that unit tests could not see:
 - Shared documents, messages with the project manager, invoices with PDF, and payments.
 - Internal data is excluded at query level, and this is tested.
 
+## CostIQ
+
+Cost dashboard, spend, suppliers, SaaS/licenses, workforce, budgets, procurement with three-way match, imports, leakage detection, savings opportunities and verification are implemented and covered by unit, integration and end-to-end tests. AI assistant, automation rule builder, scheduled reports, live integrations/webhooks, MFA/RLS and Docker/CI are not built yet — see `docs/costiq/PLAN.md` section 6.
+
 ## Known limitations and possible next steps
 
 - **Email** works through any SMTP server (`EMAIL_PROVIDER=smtp`) but is off by default. It was tested only in "disabled/logged" mode here, because no SMTP server was available.

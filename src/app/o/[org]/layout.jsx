@@ -6,6 +6,7 @@ import { Sidebar } from "@/components/app/shell";
 import { Topbar } from "@/components/app/topbar";
 import { runningTimer } from "@/server/time";
 import { serialize } from "@/lib/utils";
+import { costScope } from "@/server/cost/common";
 
 export async function generateMetadata({ params }) {
   const { org } = await params;
@@ -16,15 +17,17 @@ export async function generateMetadata({ params }) {
 export default async function OrgLayout({ children, params }) {
   const { org: slug } = await params;
   const ctx = await getOrgContext(slug);
-  const [orgs, unread, timer, myOpen, approvals, pendingExpenses] = await Promise.all([
+  const canCost = !ctx.isClient && (hasPerm(ctx, "cost.view") || hasPerm(ctx, "cost.view_all"));
+  const [orgs, unread, timer, myOpen, approvals, pendingExpenses, costFindings] = await Promise.all([
     prisma.membership.findMany({ where: { userId: ctx.userId, status: "ACTIVE", org: { suspendedAt: null } }, include: { org: true, role: true } }),
     prisma.notification.count({ where: { userId: ctx.userId, orgId: ctx.orgId, readAt: null } }),
     runningTimer(ctx),
     prisma.task.count({ where: { orgId: ctx.orgId, archivedAt: null, assignees: { some: { userId: ctx.userId } }, status: { category: { notIn: ["DONE", "CANCELLED"] } } } }),
     hasPerm(ctx, "milestone.approve") ? prisma.milestone.count({ where: { orgId: ctx.orgId, approvalStatus: "SUBMITTED" } }) : 0,
     hasPerm(ctx, "expense.approve") ? prisma.expense.count({ where: { orgId: ctx.orgId, status: "PENDING" } }) : 0,
+    canCost ? prisma.costFinding.count({ where: costScope(ctx, { status: "OPEN" }) }) : 0,
   ]);
-  const nav = buildNav(ctx, { myOpen: myOpen || null, approvals: approvals || null, pendingExpenses: pendingExpenses || null });
+  const nav = buildNav(ctx, { myOpen: myOpen || null, approvals: approvals || null, pendingExpenses: pendingExpenses || null, costFindings: costFindings || null });
   const org = { name: ctx.org.name, slug: ctx.org.slug, logoUrl: ctx.org.logoUrl };
   return (
     <div style={{ "--brand": ctx.org.primaryColor }}>

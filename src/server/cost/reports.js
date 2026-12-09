@@ -70,7 +70,8 @@ export const costBuilders = {
       columns: [col("metric", "Metric"), col("value", "Value")],
       rows: [
         { metric: `Total spend, last ${o.period.months} months (${o.currency})`, value: o.totalSpend },
-        { metric: "This month vs last month", value: o.monthChangePct === null ? "n/a" : `${o.monthChangePct}%` },
+        { metric: `Last full month (${o.lastFullMonth.month})`, value: o.lastFullMonth.value },
+        { metric: "Change vs the month before (complete months)", value: o.monthChangePct === null ? "n/a" : `${o.monthChangePct}%` },
         { metric: "Open leakage findings", value: o.findings.open },
         { metric: "Estimated annual impact of findings (estimate)", value: o.findings.estimatedAnnualImpact },
         { metric: "Savings identified (estimate, annualized)", value: o.savings.estimated.identified },

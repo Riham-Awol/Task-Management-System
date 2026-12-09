@@ -55,6 +55,14 @@ The seed creates its data through the same server functions the UI uses, so it f
 SEED_RESET=1 npm run db:seed
 ```
 
+## CostIQ — cost intelligence
+
+Under **Cost intelligence** in the sidebar (`/o/<org>/cost`): spend ledger, suppliers, SaaS licenses, workforce cost register, budgets, purchase orders with three-way invoice matching, CSV/XLSX imports, leakage detection, savings opportunities and independent verification of savings. Estimated and verified savings are always shown separately.
+
+Demo logins (password `Demo@12345`, demo data is labelled): `cfo@`, `procurement@`, `itadmin@`, `hr@`, `auditor@`, `opsmanager@`, `employee@` — all `@northwind.test`.
+
+Existing installations: run `npm run db:migrate` then `npm run roles:sync`. Status, roadmap and what remains: [docs/costiq/PLAN.md](docs/costiq/PLAN.md).
+
 ## Scripts
 
 | Command | What it does |

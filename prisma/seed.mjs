@@ -367,9 +367,14 @@ await decision(M, { projectId: p2.id, meetingId: meet.id, title: "Ship messaging
 // Template
 await org.saveTemplate(O, { name: "Mobile app (standard)", description: "Discovery, MVP and launch phases", type: "MOBILE_APP", data: JSON.stringify({ milestones: [{ title: "Discovery & design", offsetDays: 0, durationDays: 30, tasks: [{ title: "Requirements workshop", estimatedHours: 8 }, { title: "Wireframes", estimatedHours: 24 }] }, { title: "MVP", offsetDays: 30, durationDays: 45, tasks: [{ title: "Auth & onboarding", estimatedHours: 24 }] }, { title: "Launch", offsetDays: 75, durationDays: 20, tasks: [{ title: "Store submission", estimatedHours: 6 }] }] }) });
 
+// ───────────────────────── CostIQ demo data ─────────────────────────
+const { seedCost } = await import("./seed-cost.mjs");
+await seedCost({ prisma, nw, user, member, ctxOf, day, iso, O, F: await ctxOf(finU, nw) });
+
 // ───────────────────────── Second tenant (isolation demo) ─────────────────────────
 const other = await user("Noah Bergstrom", "owner@bluefin.test");
 const bf = await auth.createOrganization(other.id, { name: "Bluefin Studio", baseCurrency: "EUR" });
+await prisma.organization.update({ where: { id: bf.id }, data: { isDemo: true } });
 const BF = await ctxOf(other, bf);
 const bp = await createProject(BF, { name: "Bluefin Website", type: "WEBSITE", status: "IN_PROGRESS", currency: "EUR", contractValue: "8000", budget: "5000", estimatedCost: "4000", deadline: iso(day(30)) });
 await task(BF, bp, { title: "Homepage copy", assignees: [other.id], due: 5, est: 4 });
@@ -392,6 +397,13 @@ Done. Sign in at /login with any of these (password: ${PASSWORD}):
   finance@northwind.test      Finance Manager
   viewer@northwind.test       Viewer
   client@acacia.test          Client portal (Acacia Logistics)
+  cfo@northwind.test          CFO (cost intelligence, approvals, verification)
+  procurement@northwind.test  Procurement Manager
+  itadmin@northwind.test      IT Admin (SaaS & licenses)
+  hr@northwind.test           HR Manager
+  auditor@northwind.test      Auditor (read-only)
+  opsmanager@northwind.test   Department Manager (Operations only)
+  employee@northwind.test     Employee (no cost access)
   owner@bluefin.test          Owner of a second, isolated organization
 `);
 await prisma.$disconnect();

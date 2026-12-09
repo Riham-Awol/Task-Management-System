@@ -42,8 +42,10 @@ export async function costOverview(ctx, { months = 12, now = new Date() } = {}) 
   }
   const sorted = (o) => Object.entries(o).map(([name, v]) => ({ name, value: r(v) })).sort((a, b) => b.value - a.value);
 
+  // The current month is partial: compare the last two COMPLETE months instead.
   const thisMonth = byMonth[keys[keys.length - 1]] || D(0);
   const lastMonth = byMonth[keys[keys.length - 2]] || D(0);
+  const prevMonth = byMonth[keys[keys.length - 3]] || D(0);
 
   // Savings pipeline: annualized ESTIMATES per stage; verified uses verification records only.
   const pipeline = { identified: D(0), approved: D(0), implemented: D(0) };
@@ -71,7 +73,8 @@ export async function costOverview(ctx, { months = 12, now = new Date() } = {}) 
     monthlySpend: keys.map((k) => ({ month: k, value: r(byMonth[k]) })),
     thisMonth: r(thisMonth),
     lastMonth: r(lastMonth),
-    monthChangePct: lastMonth.gt(0) ? r(thisMonth.minus(lastMonth).div(lastMonth).times(100)) : null,
+    lastFullMonth: { month: keys[keys.length - 2], value: r(lastMonth) },
+    monthChangePct: prevMonth.gt(0) ? r(lastMonth.minus(prevMonth).div(prevMonth).times(100)) : null,
     byCategory: sorted(byCategory),
     byDepartment: sorted(byDept),
     topSuppliers: sorted(bySupplier).slice(0, 10),

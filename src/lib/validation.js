@@ -300,4 +300,4 @@ export const meetingSchema = z.object({ id: optId, projectId: optId, title: str(
 export const actionItemSchema = z.object({ meetingId: id, text: str(500), assigneeId: optId, dueDate: optDate, createTask: bool.default(false) });
 export const decisionSchema = z.object({ projectId: optId, meetingId: optId, title: str(250), description: optStr(5000), rationale: optStr(5000), decidedAt: optDate });
 
-export const reportFilterSchema = z.object({ from: optDate, to: optDate, projectId: optId, userId: optId, departmentId: optId, priority: z.enum(["LOW", "MEDIUM", "HIGH", "URGENT"]).optional().nullable() });
+export const reportFilterSchema = z.object({ from: optDate, to: optDate, projectId: optId, userId: optId, departmentId: optId, priority: z.enum(["LOW", "MEDIUM", "HIGH", "URGENT"]).optional().nullable(), category: z.string().regex(/^[A-Z_]{2,30}$/).optional(), supplierId: optId, q: z.string().max(100).optional() });
