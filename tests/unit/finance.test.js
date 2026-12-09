@@ -47,6 +47,25 @@ describe("computeFinancials", () => {
     expect(f.estimatedProfit).toBe(7000);
   });
 
+  it("excludes invoice tax from revenue and profit but not from what the client owes", () => {
+    const f = computeFinancials({
+      currency: "USD", contractValue: 1000,
+      invoices: [{ id: "i1", total: "1150", taxTotal: "150", status: "SENT", currency: "USD" }],
+      payments: [{ invoiceId: "i1", amount: "575", status: "CONFIRMED", currency: "USD" }],
+      expenses: [{ amount: "200", status: "APPROVED", currency: "USD" }],
+    });
+    expect(f.totalInvoiced).toBe(1150);
+    expect(f.outstanding).toBe(575); // gross: the client still owes tax
+    expect(f.invoicedNet).toBe(1000);
+    expect(f.taxInvoiced).toBe(150);
+    expect(f.recognizedRevenue).toBe(1000);
+    expect(f.actualProfit).toBe(800);
+    expect(f.collected).toBe(575);
+    expect(f.collectedNet).toBe(500); // half the invoice paid → half its tax
+    expect(f.cashProfit).toBe(300);
+    expect(f.profitMargin).toBe(80);
+  });
+
   it("never divides by zero", () => {
     const f = computeFinancials({ currency: "USD" });
     expect(f.profitMargin).toBeNull();

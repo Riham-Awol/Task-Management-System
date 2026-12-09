@@ -318,7 +318,7 @@ export async function financialsForProjects(orgId, projects, rates) {
   const org = await prisma.organization.findUnique({ where: { id: orgId }, select: { baseCurrency: true } });
   rates = rates || (await getRates(orgId));
   const [invoices, payments, expenses] = await Promise.all([
-    prisma.invoice.findMany({ where: { orgId, projectId: { in: ids } }, select: { id: true, projectId: true, total: true, status: true, currency: true } }),
+    prisma.invoice.findMany({ where: { orgId, projectId: { in: ids } }, select: { id: true, projectId: true, total: true, taxTotal: true, status: true, currency: true } }),
     prisma.payment.findMany({ where: { orgId, projectId: { in: ids } }, select: { projectId: true, amount: true, status: true, invoiceId: true, currency: true } }),
     prisma.expense.findMany({ where: { orgId, projectId: { in: ids } }, select: { projectId: true, amount: true, status: true, currency: true } }),
   ]);

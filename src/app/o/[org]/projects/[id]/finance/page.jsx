@@ -28,7 +28,7 @@ export default async function ProjectFinancePage({ params }) {
     loadExpenses(ctx, { projectId: p.id }),
     financeFormOpts(ctx, { projectId: p.id }),
     prisma.budgetChange.findMany({ where: { projectId: p.id }, orderBy: { createdAt: "desc" } }),
-    prisma.budgetAlert.findMany({ where: { projectId: p.id }, orderBy: { createdAt: "desc" } }),
+    prisma.budgetAlert.findMany({ where: { projectId: p.id }, orderBy: { triggeredAt: "desc" } }),
     prisma.milestone.findMany({ where: { projectId: p.id }, select: { id: true, title: true } }),
   ]);
   const names = Object.fromEntries((await prisma.user.findMany({ where: { id: { in: changes.map((c) => c.changedById) } }, select: { id: true, name: true } })).map((u) => [u.id, u.name]));
@@ -48,7 +48,7 @@ export default async function ProjectFinancePage({ params }) {
       </div>
       {f.missingRates.length > 0 && <Alert tone="amber" title="Missing exchange rates">Records in {f.missingRates.join(", ")} cannot be converted to {c} and are excluded. Add rates under Finance → Exchange rates.</Alert>}
       {alerts.length > 0 && (
-        <Alert tone="red" title="Budget alerts"><ul className="mt-1 space-y-0.5">{alerts.map((a) => <li key={a.id} className="flex items-center gap-1.5"><AlertTriangle className="size-3.5" />{budgetAlertLabel(a.kind)} · since {fmtDate(a.createdAt)}</li>)}</ul></Alert>
+        <Alert tone="red" title="Budget alerts"><ul className="mt-1 space-y-0.5">{alerts.map((a) => <li key={a.id} className="flex items-center gap-1.5"><AlertTriangle className="size-3.5" />{budgetAlertLabel(a.kind)} · since {fmtDate(a.triggeredAt)}</li>)}</ul></Alert>
       )}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-6">
         <Stat label="Contract value" value={money(f.contractValue, c)} />

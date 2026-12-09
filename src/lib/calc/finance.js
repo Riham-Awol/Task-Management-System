@@ -8,11 +8,13 @@ import { D, pct, round2, sumConverted, makeConverter } from "./money.js";
  *  - Total invoiced         = sum of issued invoices (not draft, not cancelled)
  *  - Collected revenue      = sum of CONFIRMED payments (cash basis)
  *  - Outstanding balance    = total invoiced − confirmed payments allocated to those invoices
- *  - Recognized revenue     = total invoiced + confirmed payments not allocated to any invoice
- *                             (accrual view: what has been billed or received)
+ *  - Recognized revenue     = invoiced NET of tax + confirmed payments not allocated to any invoice
+ *                             (accrual view: what has been billed or received; tax collected on
+ *                             invoices is owed to the tax authority and is never revenue)
  *  - Actual project cost    = sum of APPROVED expenses (pending/rejected never count)
  *  - Actual profit          = recognized revenue − actual cost
- *  - Cash profit            = collected revenue − actual cost
+ *  - Cash profit            = collected revenue net of tax − actual cost (an allocated payment's
+ *                             tax share is proportional to its invoice's tax / total)
  *  - Remaining budget       = approved budget − actual cost
  *  - Profit margin          = actual profit / recognized revenue × 100 (null if revenue is 0)
  *  - Estimated profit       = contract value − estimated cost
@@ -43,6 +45,16 @@ export function computeFinancials({
   const allocatedSum = sumConverted(allocated, conv, currency);
   const unallocatedSum = sumConverted(unallocated, conv, currency);
 
+  // Net-of-tax figures for revenue and profit (gross figures stay for what the client owes)
+  const netRatio = new Map(issuedInvoices.map((i) => {
+    const total = D(i.total);
+    const net = total.minus(D(i.taxTotal || 0));
+    return [i.id, { net, ratio: total.gt(0) ? net.div(total) : D(1) }];
+  }));
+  const invoicedNet = sumConverted(issuedInvoices.map((i) => ({ ...i, net: netRatio.get(i.id).net })), conv, currency, "net");
+  const allocatedNet = sumConverted(allocated.map((p) => ({ ...p, net: D(p.amount).times(netRatio.get(p.invoiceId).ratio) })), conv, currency, "net");
+  const collectedNet = allocatedNet.plus(unallocatedSum);
+
   const approved = expenses.filter((e) => e.status === "APPROVED");
   const pending = expenses.filter((e) => e.status === "PENDING");
   const actualCost = sumConverted(approved, conv, currency);
@@ -52,9 +64,9 @@ export function computeFinancials({
   const budgetD = D(budget);
   const outstandingRaw = totalInvoiced.minus(allocatedSum);
   const outstanding = outstandingRaw.isNegative() ? D(0) : outstandingRaw;
-  const recognized = totalInvoiced.plus(unallocatedSum);
+  const recognized = invoicedNet.plus(unallocatedSum);
   const actualProfit = recognized.minus(actualCost);
-  const cashProfit = collected.minus(actualCost);
+  const cashProfit = collectedNet.minus(actualCost);
   const remainingBudget = budgetD.minus(actualCost);
   const uninvoiced = contract.minus(totalInvoiced);
 
@@ -64,7 +76,10 @@ export function computeFinancials({
     budget: round2(budgetD).toNumber(),
     estimatedCost: round2(estimatedCost).toNumber(),
     totalInvoiced: round2(totalInvoiced).toNumber(),
+    invoicedNet: round2(invoicedNet).toNumber(),
+    taxInvoiced: round2(totalInvoiced.minus(invoicedNet)).toNumber(),
     collected: round2(collected).toNumber(),
+    collectedNet: round2(collectedNet).toNumber(),
     outstanding: round2(outstanding).toNumber(),
     uninvoiced: round2(uninvoiced.isNegative() ? 0 : uninvoiced).toNumber(),
     unpaidContract: round2(contract.minus(collected).isNegative() ? 0 : contract.minus(collected)).toNumber(),
@@ -78,7 +93,7 @@ export function computeFinancials({
     actualProfit: round2(actualProfit).toNumber(),
     cashProfit: round2(cashProfit).toNumber(),
     profitMargin: pct(actualProfit, recognized),
-    cashMargin: pct(cashProfit, collected),
+    cashMargin: pct(cashProfit, collectedNet),
     collectionRate: pct(collected, totalInvoiced),
     missingRates: [...conv.missing],
   };

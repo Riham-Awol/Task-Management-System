@@ -33,7 +33,7 @@ export default async function ClientPage({ params }) {
       <PageHeader title={c.name} description={[c.companyName, c.email, c.phone].filter(Boolean).join(" · ") || "No contact details"} actions={manage && <>
         <ClientDialog orgSlug={ctx.org.slug} client={serialize(c)} trigger={<Button variant="outline" size="sm"><Pencil /> Edit</Button>} />
         {hasPerm(ctx, "member.manage") && <Button asChild variant="outline" size="sm"><Link href={`/o/${ctx.org.slug}/settings/members?inviteClient=${c.id}`}><UserPlus /> Invite portal user</Link></Button>}
-        <ConfirmAction trigger={<Button variant="ghost" size="sm"><Archive /> {c.archivedAt ? "Restore" : "Archive"}</Button>} title={c.archivedAt ? "Restore client?" : "Archive client?"} action={archiveClientAction} orgSlug={ctx.org.slug} buildInput={() => ({ id: c.id, archive: !c.archivedAt })} success="Saved" />
+        <ConfirmAction trigger={<Button variant="ghost" size="sm"><Archive /> {c.archivedAt ? "Restore" : "Archive"}</Button>} title={c.archivedAt ? "Restore client?" : "Archive client?"} action={archiveClientAction} orgSlug={ctx.org.slug} input={{ id: c.id, archive: !c.archivedAt }} success="Saved" />
       </>}>{c.archivedAt && <Badge tone="slate" className="mt-2">Archived</Badge>}</PageHeader>
       {fin && Object.keys(totals).length > 0 && (
         <div className="grid gap-3 sm:grid-cols-3">

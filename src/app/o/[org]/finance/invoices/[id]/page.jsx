@@ -50,12 +50,12 @@ export default async function InvoicePage({ params, searchParams }) {
           {manage && inv.status === "DRAFT" && (
             <>
               <Button asChild size="sm" variant="outline"><Link href="?edit=1"><Pencil /> Edit</Link></Button>
-              <ConfirmAction trigger={<Button size="sm"><Send /> Issue invoice</Button>} title={`Issue ${inv.number}?`} description="Issued invoices count as revenue and can no longer be edited. Client portal users are notified." action={sendInvoiceAction} orgSlug={slug} buildInput={() => inv.id} success="Invoice issued" />
-              <ConfirmAction trigger={<Button size="sm" variant="ghost" className="text-red-600"><Trash2 /> Delete draft</Button>} title="Delete draft invoice?" destructive confirmLabel="Delete" action={deleteInvoiceAction} orgSlug={slug} buildInput={() => inv.id} success="Draft deleted" />
+              <ConfirmAction trigger={<Button size="sm"><Send /> Issue invoice</Button>} title={`Issue ${inv.number}?`} description="Issued invoices count as revenue and can no longer be edited. Client portal users are notified." action={sendInvoiceAction} orgSlug={slug} input={inv.id} success="Invoice issued" />
+              <ConfirmAction trigger={<Button size="sm" variant="ghost" className="text-red-600"><Trash2 /> Delete draft</Button>} title="Delete draft invoice?" destructive confirmLabel="Delete" action={deleteInvoiceAction} orgSlug={slug} input={inv.id} success="Draft deleted" />
             </>
           )}
           {manage && ["SENT", "PARTIALLY_PAID"].includes(inv.status) && row.balance > 0 && <PaymentDialog orgSlug={slug} opts={opts.payment} defaults={{ invoiceId: inv.id, clientId: inv.clientId, projectId: inv.projectId || "", currency: c, amount: row.balance.toFixed(2) }} trigger={<Button size="sm"><Plus /> Record payment</Button>} />}
-          {manage && ["SENT", "PARTIALLY_PAID"].includes(inv.status) && <ConfirmAction trigger={<Button size="sm" variant="ghost" className="text-red-600"><Ban /> Cancel</Button>} title="Cancel invoice?" description="Cancelled invoices stay on record and stop counting as revenue. Allocated payments must be refunded or cancelled first." reason="required" destructive action={cancelInvoiceAction} orgSlug={slug} buildInput={(r) => ({ id: inv.id, reason: r })} success="Invoice cancelled" />}
+          {manage && ["SENT", "PARTIALLY_PAID"].includes(inv.status) && <ConfirmAction trigger={<Button size="sm" variant="ghost" className="text-red-600"><Ban /> Cancel</Button>} title="Cancel invoice?" description="Cancelled invoices stay on record and stop counting as revenue. Allocated payments must be refunded or cancelled first." reason="required" destructive action={cancelInvoiceAction} orgSlug={slug} input={{ id: inv.id }} reasonField="reason" success="Invoice cancelled" />}
         </div>
       </div>
       <div className="grid gap-6 lg:grid-cols-3">

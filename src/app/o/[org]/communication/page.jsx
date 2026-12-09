@@ -72,7 +72,7 @@ export default async function CommunicationPage({ params, searchParams }) {
   return (
     <div>
       <PageHeader title="Communication" description="Announcements, meeting notes with action items, and the decision log. Task and project discussions live on their pages." />
-      <TabNav tabs={[{ href: base, label: "Announcements", match: (p, s) => p === base && !s.get("tab") }, { href: `${base}?tab=meetings`, label: "Meetings" }, { href: `${base}?tab=decisions`, label: "Decision log" }]} />
+      <TabNav tabs={[{ href: base, label: "Announcements", unlessParam: "tab" }, { href: `${base}?tab=meetings`, label: "Meetings" }, { href: `${base}?tab=decisions`, label: "Decision log" }]} />
       {body}
     </div>
   );

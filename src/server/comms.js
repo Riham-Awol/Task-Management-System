@@ -65,6 +65,14 @@ export async function addComment(ctx, { taskId, projectId, bugId, body, isIntern
   await prisma.project.updateMany({ where: { id: projectRef, orgId: ctx.orgId }, data: { lastActivityAt: new Date() } });
   await notify(prisma, { orgId: ctx.orgId, userIds: mentionIds, excludeUserId: ctx.userId, type: "MENTION", title: `${ctx.user.name} mentioned you on ${title}`, body: body.slice(0, 200), link });
   await notify(prisma, { orgId: ctx.orgId, userIds: recipients.filter((r) => !mentionIds.includes(r)), excludeUserId: ctx.userId, type: "COMMENT", title: `New comment on ${title}`, body: body.slice(0, 200), link });
+  if (projectId && !isInternal && !ctx.isClient) {
+    // Client-visible project message: let the client's portal users know
+    const p = await prisma.project.findUnique({ where: { id: projectRef }, select: { clientId: true, clientPortalEnabled: true, name: true } });
+    if (p?.clientId && p.clientPortalEnabled) {
+      const clientUsers = await prisma.membership.findMany({ where: { orgId: ctx.orgId, clientId: p.clientId, status: "ACTIVE", role: { isClient: true } }, select: { userId: true } });
+      await notify(prisma, { orgId: ctx.orgId, userIds: clientUsers.map((c) => c.userId).filter((u) => !mentionIds.includes(u)), excludeUserId: ctx.userId, type: "COMMENT", title: `New message on ${p.name}`, body: body.slice(0, 200), link: `/portal/${ctx.org.slug}/projects/${projectRef}` });
+    }
+  }
   if (ctx.isClient) {
     const p = await prisma.project.findUnique({ where: { id: projectRef } });
     await notify(prisma, { orgId: ctx.orgId, userIds: [p.managerId], type: "COMMENT", title: `Client message on ${p.name}`, body: body.slice(0, 200), link: `/o/${ctx.org.slug}/projects/${p.id}/discussion` });

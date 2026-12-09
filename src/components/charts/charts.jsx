@@ -1,9 +1,8 @@
 "use client";
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, LineChart, Line, Cell } from "recharts";
 
-// Validated reference palette (dataviz skill): fixed categorical order, never cycled.
-export const SERIES = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"];
-export const STATUS = { good: "#0aac23", warning: "#fbb315", serious: "#f18a59", critical: "#dc3c3d", neutral: "#94a3b8" };
+import { SERIES, STATUS } from "@/lib/chart-colors";
+export { SERIES, STATUS };
 const INK2 = "#666666";
 const GRID = "#e7e7e7";
 

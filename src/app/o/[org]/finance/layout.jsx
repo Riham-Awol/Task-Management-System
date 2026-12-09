@@ -13,7 +13,7 @@ export default async function FinanceLayout({ children, params }) {
   const fin = hasPerm(ctx, "finance.view");
   const tabs = [
     fin && { href: b, label: "Overview" },
-    fin && { href: `${b}/invoices`, label: "Invoices", match: (p) => p.startsWith(`${b}/invoices`) },
+    fin && { href: `${b}/invoices`, label: "Invoices", prefix: true },
     fin && { href: `${b}/payments`, label: "Payments" },
     fin && { href: `${b}/schedules`, label: "Payment schedules" },
     { href: `${b}/expenses`, label: fin || hasPerm(ctx, "expense.approve") ? "Expenses" : "My expenses" },

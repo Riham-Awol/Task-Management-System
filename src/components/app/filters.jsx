@@ -52,7 +52,12 @@ export function TabNav({ tabs }) {
     <div className="mb-6 flex gap-1 overflow-x-auto border-b scrollbar-thin">
       {tabs.map((t) => {
         const [path, query] = t.href.split("?");
-        const active = t.match ? t.match(pathname, sp) : query ? pathname === path && new URLSearchParams(query).toString() === new URLSearchParams([...sp.entries()].filter(([k]) => new URLSearchParams(query).has(k))).toString() : pathname === path;
+        // Serializable matching rules (tabs are built in server components):
+        //   prefix: active for any sub-path; unlessParam: inactive when that search param is set.
+        const pathOk = t.prefix ? pathname === path || pathname.startsWith(`${path}/`) : pathname === path;
+        const active = query
+          ? pathOk && new URLSearchParams(query).toString() === new URLSearchParams([...sp.entries()].filter(([k]) => new URLSearchParams(query).has(k))).toString()
+          : pathOk && !(t.unlessParam && sp.get(t.unlessParam));
         return (
           <Link key={t.href} href={t.href} className={cn("-mb-px whitespace-nowrap border-b-2 px-3 py-2 text-sm font-medium transition-colors", active ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground")}>
             {t.label}

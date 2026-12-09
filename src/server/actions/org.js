@@ -27,7 +27,7 @@ export const toggleExpenseCategoryAction = orgAction(v.id, (ctx, id) => org.togg
 export const addExchangeRateAction = orgAction(v.exchangeRateSchema, (ctx, d) => org.addExchangeRate(ctx, d));
 export const saveTemplateAction = orgAction(v.templateSchema, (ctx, d) => org.saveTemplate(ctx, d));
 export const deleteTemplateAction = orgAction(v.id, (ctx, id) => org.deleteTemplate(ctx, id));
-export const updateNotificationPrefsAction = orgAction(z.record(z.string(), z.object({ inApp: z.boolean().optional(), email: z.boolean().optional() })), (ctx, d) => org.updateNotificationPrefs(ctx, d));
+export const updateNotificationPrefsAction = orgAction(z.record(z.string(), z.object({ inApp: z.boolean().optional(), email: z.boolean().optional() })), (ctx, d) => org.updateNotificationPrefs(ctx, d), { allowClient: true });
 export const updateDashboardWidgetsAction = orgAction(z.array(z.enum(Object.keys(DASHBOARD_WIDGETS))).max(20), (ctx, d) => org.updateDashboardWidgets(ctx, d));
 export const markNotificationsReadAction = orgAction(z.array(z.string().max(64)).max(500).optional(), (ctx, ids) => markNotificationsRead(ctx, ids), { allowClient: true });
 

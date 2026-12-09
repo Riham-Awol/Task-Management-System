@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
  * (`reason: "required" | "optional"`) or a typed confirmation phrase.
  * `buildInput(reason)` produces the action input.
  */
-export function ConfirmAction({ trigger, title, description, confirmLabel = "Confirm", destructive, action, orgSlug, buildInput, reason, reasonLabel = "Reason", typeToConfirm, success = "Done", onSuccess }) {
+export function ConfirmAction({ trigger, title, description, confirmLabel = "Confirm", destructive, action, orgSlug, buildInput, input, reasonField, reason, reasonLabel = "Reason", typeToConfirm, success = "Done", onSuccess }) {
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
   const [typed, setTyped] = useState("");
@@ -44,7 +44,10 @@ export function ConfirmAction({ trigger, title, description, confirmLabel = "Con
               variant={destructive ? "destructive" : "default"}
               disabled={disabled}
               onClick={async () => {
-                const res = await run(action, orgSlug, buildInput ? buildInput(text.trim() || null, typed) : undefined, { success });
+                // buildInput (client callers) or input + reasonField (serializable, for server components)
+                const r = text.trim() || null;
+                const payload = buildInput ? buildInput(r, typed) : reasonField ? { ...input, [reasonField]: r } : input;
+                const res = await run(action, orgSlug, payload, { success });
                 if (res?.ok) { setOpen(false); await onSuccess?.(res.data); }
               }}
             >

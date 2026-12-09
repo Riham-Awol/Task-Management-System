@@ -7,7 +7,8 @@ import { PageHeader, Avatar } from "@/components/ui/misc";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Table, THead, TBody, TR, TH, TD } from "@/components/ui/table";
 import { WorkloadBadge } from "@/components/app/metrics";
-import { ColumnChart, STATUS } from "@/components/charts/charts";
+import { ColumnChart } from "@/components/charts/charts";
+import { STATUS } from "@/lib/chart-colors";
 import { startOfDayUTC } from "@/lib/calc/tasks";
 
 export const metadata = { title: "Team & workload" };
