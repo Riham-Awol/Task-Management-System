@@ -72,6 +72,13 @@ describe("organization isolation", () => {
 });
 
 describe("role-based access control", () => {
+  it("project managers without finance.manage cannot set or change money fields", async () => {
+    const pm = await addMember(A.org, "PROJECT_MANAGER");
+    await expect(createProject(pm.ctx, projectInput({ name: "PM budget" }))).rejects.toThrow(/finance managers/i);
+    const p = await createProject(pm.ctx, projectInput({ name: "PM no money", contractValue: "0", budget: "0", estimatedCost: "0", managerId: pm.user.id }));
+    expect(p.id).toBeTruthy();
+    await expect(updateProject(pm.ctx, { id: p.id, budget: "999" })).rejects.toThrow(/finance/i);
+  });
   it("developers cannot create projects, approve expenses or record payments", async () => {
     const dev = await addMember(A.org, "DEVELOPER");
     await expect(createProject(dev.ctx, projectInput())).rejects.toThrow(/permission/i);

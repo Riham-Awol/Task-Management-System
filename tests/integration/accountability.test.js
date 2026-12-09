@@ -15,7 +15,7 @@ beforeAll(async () => {
   pm = await addMember(A.org, "PROJECT_MANAGER");
   dev1 = await addMember(A.org, "DEVELOPER");
   dev2 = await addMember(A.org, "DEVELOPER");
-  proj = await createProject(pm.ctx, projectInput({ managerId: pm.user.id, memberIds: [dev1.user.id, dev2.user.id] }));
+  proj = await createProject(A.ownerCtx, projectInput({ managerId: pm.user.id, memberIds: [dev1.user.id, dev2.user.id] }));
 });
 
 describe("assignment history", () => {
