@@ -111,7 +111,7 @@ export default async function TaskPage({ params }) {
             <CardContent><Checklist orgSlug={ctx.org.slug} taskId={task.id} items={serialize(task.checklist)} canEdit={perms.edit} /></CardContent>
           </Card>
           <Card>
-            <CardHeader className="flex-row items-center justify-between"><CardTitle>Attachments & evidence</CardTitle>{perms.edit && <UploadButton orgSlug={ctx.org.slug} target={{ taskId: task.id }} label="Attach" />}</CardHeader>
+            <CardHeader className="flex-row items-center justify-between"><CardTitle>Attachments & evidence</CardTitle>{perms.edit && <span className="flex gap-2"><UploadButton orgSlug={ctx.org.slug} target={{ taskId: task.id }} category="EVIDENCE" label="Add evidence" /><UploadButton orgSlug={ctx.org.slug} target={{ taskId: task.id }} label="Attach" /></span>}</CardHeader>
             <CardContent><FileList files={serialize(task.attachments)} orgSlug={ctx.org.slug} canManage={perms.edit} empty="No files. Attach screenshots, links or documents as completion evidence." /></CardContent>
           </Card>
           <Card>
