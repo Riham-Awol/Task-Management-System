@@ -1,0 +1,60 @@
+"use client";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { EntityForm } from "@/components/forms/entity-form";
+import { Alert } from "@/components/ui/misc";
+import { loginAction, registerAction, forgotPasswordAction, resetPasswordAction } from "@/server/actions/auth";
+import { loginSchema, registerSchema, forgotSchema, resetSchema } from "@/lib/validation";
+
+export function LoginForm({ next, inviteToken, email }) {
+  const router = useRouter();
+  return (
+    <EntityForm
+      schema={loginSchema}
+      defaultValues={{ email: email || "", password: "", next, inviteToken }}
+      fields={[
+        { name: "email", label: "Email", type: "email", col: 2, autoComplete: "email" },
+        { name: "password", label: "Password", type: "password", col: 2, autoComplete: "current-password" },
+      ]}
+      action={loginAction}
+      submitLabel="Sign in"
+      successMessage={null}
+      onSuccess={(d) => router.push(d.redirect)}
+    />
+  );
+}
+
+export function RegisterForm({ inviteToken, email, orgName }) {
+  const router = useRouter();
+  return (
+    <EntityForm
+      schema={registerSchema}
+      defaultValues={{ name: "", email: email || "", password: "", orgName: inviteToken ? "" : orgName || "", inviteToken }}
+      fields={[
+        { name: "name", label: "Full name", col: 2, autoComplete: "name" },
+        { name: "email", label: "Work email", type: "email", col: 2, autoComplete: "email" },
+        { name: "password", label: "Password", type: "password", col: 2, help: "At least 8 characters with letters and numbers.", autoComplete: "new-password" },
+        ...(inviteToken ? [] : [{ name: "orgName", label: "Company / workspace name", col: 2, help: "Creates your organization. You can also join one later by invitation.", placeholder: "Acme Software" }]),
+      ]}
+      action={registerAction}
+      submitLabel="Create account"
+      successMessage="Welcome to TaskFlow!"
+      onSuccess={(d) => router.push(d.redirect)}
+    />
+  );
+}
+
+export function ForgotForm() {
+  const [msg, setMsg] = useState(null);
+  if (msg) return <Alert tone="green" title="Check your email">{msg}</Alert>;
+  return (
+    <EntityForm schema={forgotSchema} defaultValues={{ email: "" }} fields={[{ name: "email", label: "Email", type: "email", col: 2 }]} action={forgotPasswordAction} submitLabel="Send reset link" successMessage={null} onSuccess={(d) => setMsg(d.message)} />
+  );
+}
+
+export function ResetForm({ token }) {
+  const router = useRouter();
+  return (
+    <EntityForm schema={resetSchema} defaultValues={{ token, password: "" }} fields={[{ name: "password", label: "New password", type: "password", col: 2, autoComplete: "new-password" }]} action={resetPasswordAction} submitLabel="Set new password" successMessage="Password updated. Please sign in." onSuccess={(d) => router.push(d.redirect)} />
+  );
+}

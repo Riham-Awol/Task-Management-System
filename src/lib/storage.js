@@ -67,7 +67,8 @@ export function validateUpload({ filename, mimeType, buffer }) {
 }
 
 function localDir() {
-  return path.resolve(process.env.STORAGE_LOCAL_DIR || "storage/uploads");
+  const dir = process.env.STORAGE_LOCAL_DIR || "storage/uploads";
+  return path.isAbsolute(dir) ? dir : path.join(/* turbopackIgnore: true */ process.cwd(), dir);
 }
 
 function localPath(key) {

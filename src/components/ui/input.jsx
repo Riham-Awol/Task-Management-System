@@ -1,0 +1,25 @@
+import { cn } from "@/lib/utils";
+
+export function Input({ className, ...props }) {
+  return <input className={cn("flex h-9 w-full rounded-md border bg-white px-3 py-1 text-sm shadow-xs placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 disabled:opacity-50 aria-invalid:border-destructive", className)} {...props} />;
+}
+
+export function Textarea({ className, ...props }) {
+  return <textarea className={cn("flex min-h-20 w-full rounded-md border bg-white px-3 py-2 text-sm shadow-xs placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 disabled:opacity-50", className)} {...props} />;
+}
+
+export function NativeSelect({ className, children, ...props }) {
+  return (
+    <select className={cn("flex h-9 w-full rounded-md border bg-white px-2.5 text-sm shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 disabled:opacity-50", className)} {...props}>
+      {children}
+    </select>
+  );
+}
+
+export function Label({ className, ...props }) {
+  return <label className={cn("text-sm font-medium text-slate-700", className)} {...props} />;
+}
+
+export function Checkbox({ className, ...props }) {
+  return <input type="checkbox" className={cn("size-4 rounded border-slate-300 accent-[var(--color-primary)]", className)} {...props} />;
+}
