@@ -102,7 +102,8 @@ export async function dashboardData(ctx, { from, to, projectId } = {}) {
     .map((m) => {
       const open = tasks.filter((t) => !["DONE", "CANCELLED"].includes(t.status.category) && t.assignees.some((a) => a.userId === m.userId));
       const hours = open.reduce((s, t) => s + Number(t.estimatedHours || 0), 0);
-      return { userId: m.userId, name: m.user.name, open: open.length, overdue: open.filter((t) => isOverdue({ dueDate: t.dueDate, category: t.status.category }, now)).length, hours: Math.round(hours * 10) / 10, capacity: m.weeklyCapacityHours };
+      const od = open.filter((t) => isOverdue({ dueDate: t.dueDate, category: t.status.category }, now)).length;
+      return { userId: m.userId, name: m.user.name, open: open.length, overdue: od, openNotOverdue: open.length - od, hours: Math.round(hours * 10) / 10, capacity: m.weeklyCapacityHours };
     })
     .filter((w) => w.open > 0 || hasPerm(ctx, "performance.view_all"))
     .sort((a, b) => b.open - a.open)

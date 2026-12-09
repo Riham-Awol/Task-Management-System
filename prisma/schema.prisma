@@ -286,6 +286,7 @@ model User {
   auditLogs          AuditLog[]
 
   @@index([email])
+  uploads       Attachment[] @relation("AttachmentUploader")
 }
 
 model Session {
@@ -1040,6 +1041,7 @@ model Attachment {
   expense       Expense?           @relation(fields: [expenseId], references: [id], onDelete: Cascade)
   payment       Payment?           @relation(fields: [paymentId], references: [id], onDelete: Cascade)
   deliverable   Deliverable?       @relation(fields: [deliverableId], references: [id], onDelete: Cascade)
+  uploadedBy    User               @relation("AttachmentUploader", fields: [uploadedById], references: [id])
 
   @@index([orgId, projectId])
 }

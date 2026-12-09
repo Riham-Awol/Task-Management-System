@@ -56,6 +56,7 @@ export async function createProject(ctx, data) {
     template = await prisma.projectTemplate.findFirst({ where: { id: data.templateId, orgId: ctx.orgId } });
     if (!template) throw new NotFoundError("Template not found.");
   }
+  if (!hasPerm(ctx, "finance.manage") && [data.contractValue, data.budget, data.estimatedCost].some((v) => Number(v) > 0)) throw new ForbiddenError("Only finance managers can set contract value, budget or estimated cost.");
   const memberIds = [...new Set([...(data.memberIds || []), data.managerId].filter(Boolean))];
   const project = await prisma.$transaction(async (tx) => {
     const p = await tx.project.create({
@@ -122,7 +123,7 @@ export async function updateProject(ctx, data) {
   if (!canEditProject(ctx, project)) throw new ForbiddenError();
   await validateRefs(ctx, data);
   const budgetChanged = MONEY_FIELDS.some((f) => !D(project[f]).equals(D(data[f])));
-  if (budgetChanged && !hasPerm(ctx, "finance.manage") && !hasPerm(ctx, "project.edit")) throw new ForbiddenError("You cannot change financial values.");
+  if (budgetChanged && !hasPerm(ctx, "finance.manage")) throw new ForbiddenError("Only finance managers can change contract value, budget or estimated cost.");
   const customFields = await validateCustomFields(ctx.orgId, "PROJECT", data.customFields);
   const memberIds = [...new Set([...(data.memberIds || []), data.managerId].filter(Boolean))];
   const statusChanged = project.status !== data.status;
