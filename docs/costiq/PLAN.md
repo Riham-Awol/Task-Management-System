@@ -140,7 +140,7 @@ Section 7 is kept up to date as phases land.
 
 Phases 1–8 run on PostgreSQL alone. To get them running:
 
-1. `cp .env.example .env` and set `DATABASE_URL` and `AUTH_SECRET` (any long random string).
+1. `cp .env.example .env` and set `DATABASE_URL` and `ENCRYPTION_KEY` (`openssl rand -base64 32`).
 2. `npm install`
 3. `npm run db:migrate` — creates the CostIQ tables.
 4. `npm run roles:sync` — only if you already had organizations; adds the new CostIQ roles and permissions to them.
