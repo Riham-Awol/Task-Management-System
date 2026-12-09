@@ -1,0 +1,50 @@
+# Local or single-server deployment: PostgreSQL + TaskFlow + a jobs runner.
+#   cp .env.example .env   # set ENCRYPTION_KEY and CRON_SECRET at least
+#   docker compose up -d --build
+#   docker compose exec app npm run db:seed   # optional demo data, labelled as demo data
+# The app is then on http://localhost:3000.
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: taskflow
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-taskflow}
+      POSTGRES_DB: taskflow
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U taskflow -d taskflow"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  app:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://taskflow:${POSTGRES_PASSWORD:-taskflow}@db:5432/taskflow?schema=public
+    ports:
+      - "3000:3000"
+    volumes:
+      - uploads:/app/storage
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # Runs the background jobs (overdue and due-soon reminders, budget alerts, recurring tasks,
+  # scheduled reports) every 15 minutes through the app's
+  # authenticated /api/cron endpoint. Needs CRON_SECRET in .env.
+  jobs:
+    image: curlimages/curl:8.11.1
+    restart: unless-stopped
+    env_file: .env
+    entrypoint: ["sh", "-c", "while true; do sleep 900; curl -fsS -X POST -H \"Authorization: Bearer $$CRON_SECRET\" http://app:3000/api/cron || true; done"]
+    depends_on:
+      - app
+
+volumes:
+  db-data:
+  uploads:

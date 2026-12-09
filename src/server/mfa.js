@@ -5,7 +5,7 @@ import { sha256, verifyPassword } from "@/lib/auth/crypto";
 import { encryptSecret, decryptSecret } from "@/lib/security/secrets";
 import { generateSecret, verifyTotp, otpauthUri, generateRecoveryCodes, normalizeRecoveryCode } from "@/lib/security/totp";
 
-const ISSUER = "CostIQ";
+const ISSUER = "TaskFlow";
 
 /** Step 1: create a pending secret. Nothing changes for sign-in until it is confirmed. */
 export async function startMfaEnrollment(userId) {

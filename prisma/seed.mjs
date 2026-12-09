@@ -109,7 +109,7 @@ const viewer = await user("Kidus Wolde", "viewer@northwind.test");
 const clientU = await user("Tigist Fikru", "client@acacia.test");
 
 const nw = await auth.createOrganization(owner.id, { name: "Northwind Digital", baseCurrency: "USD" });
-await prisma.organization.update({ where: { id: nw.id }, data: { email: "billing@northwind.test", phone: "+251 11 555 0100", address: "Bole Road, Addis Ababa", invoicePrefix: "NWD", website: "https://northwind.test" } });
+await prisma.organization.update({ where: { id: nw.id }, data: { isDemo: true, email: "billing@northwind.test", phone: "+251 11 555 0100", address: "Bole Road, Addis Ababa", invoicePrefix: "NWD", website: "https://northwind.test" } });
 const depts = Object.fromEntries((await prisma.department.findMany({ where: { orgId: nw.id } })).map((d) => [d.name, d.id]));
 await member(nw, admin, "ADMIN", { departmentId: depts.Management, jobTitle: "Operations Director" });
 await member(nw, pm1, "PROJECT_MANAGER", { departmentId: depts.Management, jobTitle: "Senior Project Manager" });
@@ -367,10 +367,6 @@ await decision(M, { projectId: p2.id, meetingId: meet.id, title: "Ship messaging
 // Template
 await org.saveTemplate(O, { name: "Mobile app (standard)", description: "Discovery, MVP and launch phases", type: "MOBILE_APP", data: JSON.stringify({ milestones: [{ title: "Discovery & design", offsetDays: 0, durationDays: 30, tasks: [{ title: "Requirements workshop", estimatedHours: 8 }, { title: "Wireframes", estimatedHours: 24 }] }, { title: "MVP", offsetDays: 30, durationDays: 45, tasks: [{ title: "Auth & onboarding", estimatedHours: 24 }] }, { title: "Launch", offsetDays: 75, durationDays: 20, tasks: [{ title: "Store submission", estimatedHours: 6 }] }] }) });
 
-// ───────────────────────── CostIQ demo data ─────────────────────────
-const { seedCost } = await import("./seed-cost.mjs");
-await seedCost({ prisma, nw, user, member, ctxOf, day, iso, O, F: await ctxOf(finU, nw) });
-
 // ───────────────────────── Second tenant (isolation demo) ─────────────────────────
 const other = await user("Noah Bergstrom", "owner@bluefin.test");
 const bf = await auth.createOrganization(other.id, { name: "Bluefin Studio", baseCurrency: "EUR" });
@@ -397,13 +393,6 @@ Done. Sign in at /login with any of these (password: ${PASSWORD}):
   finance@northwind.test      Finance Manager
   viewer@northwind.test       Viewer
   client@acacia.test          Client portal (Acacia Logistics)
-  cfo@northwind.test          CFO (cost intelligence, approvals, verification)
-  procurement@northwind.test  Procurement Manager
-  itadmin@northwind.test      IT Admin (SaaS & licenses)
-  hr@northwind.test           HR Manager
-  auditor@northwind.test      Auditor (read-only)
-  opsmanager@northwind.test   Department Manager (Operations only)
-  employee@northwind.test     Employee (no cost access)
   owner@bluefin.test          Owner of a second, isolated organization
 `);
 await prisma.$disconnect();

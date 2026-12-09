@@ -144,7 +144,6 @@ export const NOTIFICATION_TYPES = {
   TASK_REVIEW: "Task reviews",
   MENTION: "Mentions",
   REPORT: "Scheduled reports",
-  COST_FINDING: "New cost findings",
   COMMENT: "Comments on my tasks",
   MILESTONE: "Milestone submissions and approvals",
   PAYMENT: "Payment deadlines and receipts",

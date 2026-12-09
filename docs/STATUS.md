@@ -7,10 +7,11 @@ This report lists what was verified and how, plus known limitations. No feature 
 | Check | Result |
 |---|---|
 | `npm run build` (production build) | Passes, no errors |
-| `npm test` — 83 unit + integration tests on real PostgreSQL | All pass |
+| `npm test` — 97 unit + integration tests on real PostgreSQL | All pass |
 | `prisma migrate deploy` on an empty database + schema drift check | Clean, no drift |
 | `npm run db:seed` — demo data created through the real server functions | Succeeds; business rules enforced (it caught two seed mistakes) |
-| `npm run test:e2e` — 116 checks signed in as 7 accounts (6 roles + another tenant) on `next start` | All pass, 0 server errors in the log |
+| `npm run test:e2e` — 123 checks across the roles, the client portal and another tenant on `next start` | All pass, 0 server errors in the log |
+| `docker build` | Not verified in the build sandbox, which cannot reach the Debian package mirrors. CI builds the image on GitHub. |
 
 The smoke test found and fixed four real bugs that unit tests could not see:
 
@@ -98,9 +99,12 @@ The smoke test found and fixed four real bugs that unit tests could not see:
 - Shared documents, messages with the project manager, invoices with PDF, and payments.
 - Internal data is excluded at query level, and this is tested.
 
-## CostIQ
+**Security and operations**
+- Optional TOTP two-factor sign-in with single-use recovery codes, plus an organization policy that requires it. Secrets are encrypted with `ENCRYPTION_KEY`.
+- Scheduled reports (daily, weekly or monthly). Each recipient gets the report generated with their own permissions. Only members with `report.schedule` can send reports to others.
+- Dockerfile, Docker Compose (PostgreSQL, app, jobs runner) and GitHub Actions CI.
 
-Cost dashboard, spend, suppliers, SaaS/licenses, workforce, budgets, procurement with three-way match, imports, leakage detection, savings opportunities and verification are implemented and covered by unit, integration and end-to-end tests. AI assistant, automation rule builder, scheduled reports, live integrations/webhooks, MFA/RLS and Docker/CI are not built yet — see `docs/costiq/PLAN.md` section 6.
+**CostIQ moved out.** Cost intelligence is now a separate application ([Riham-Awol/SaveUP](https://github.com/Riham-Awol/SaveUP)). Migration `20261211000000_remove_costiq` drops its tables here; `npm run roles:sync` cleans up the roles.
 
 ## Known limitations and possible next steps
 

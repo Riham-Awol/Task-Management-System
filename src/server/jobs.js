@@ -5,10 +5,7 @@ import { daysOverdue, startOfDayUTC } from "@/lib/calc/tasks";
 import { DEFAULT_ORG_SETTINGS } from "@/lib/constants";
 import { checkProjectBudgetAlerts, refreshScheduleStatus } from "@/server/finance";
 import { spawnRecurrence } from "@/server/tasks";
-import { runDetection } from "@/server/cost/detection";
-import { usersWithPermission } from "@/lib/notify";
 import { runDueSchedules } from "@/server/platform/scheduled-reports";
-import { deliverPending } from "@/server/platform/webhooks";
 
 const DAY = 86400000;
 
@@ -18,7 +15,7 @@ const DAY = 86400000;
  * Run via `npm run jobs`, the /api/cron endpoint, or JOBS_INTERVAL_MINUTES.
  */
 export async function runJobs(now = new Date()) {
-  const result = { overdue: 0, dueSoon: 0, paymentsOverdue: 0, budgetAlerts: 0, recurring: 0, costFindings: 0 };
+  const result = { overdue: 0, dueSoon: 0, paymentsOverdue: 0, budgetAlerts: 0, recurring: 0 };
   const today = new Date(startOfDayUTC(now));
   const orgs = await prisma.organization.findMany({ where: { suspendedAt: null } });
   for (const org of orgs) {
@@ -73,26 +70,10 @@ export async function runJobs(now = new Date()) {
       if (created) result.recurring++;
     }
 
-    // 6. Cost leakage detection (only for orgs that hold cost data)
-    const hasCostData = (await prisma.spendTransaction.count({ where: { orgId: org.id }, take: 1 })) + (await prisma.subscription.count({ where: { orgId: org.id }, take: 1 })) + (await prisma.supplierInvoice.count({ where: { orgId: org.id }, take: 1 }));
-    if (hasCostData) {
-      const r = await runDetection(org, { now });
-      result.costFindings += r.created;
-      result.automations = (result.automations || 0) + (r.automation?.fired || 0);
-      if (r.created) {
-        const recipients = await usersWithPermission(org.id, "savings.manage");
-        await notify(prisma, { orgId: org.id, userIds: recipients, type: "COST_FINDING", title: `${r.created} new cost finding(s) to review`, link: `/o/${org.slug}/cost/leakage` });
-      }
-    }
   }
-  // Scheduled reports and webhook deliveries (retries with backoff)
+  // Scheduled reports
   const sched = await runDueSchedules(now);
   result.scheduledReports = sched.delivered;
-  const hooks = await deliverPending({ now });
-  result.webhooksDelivered = hooks.delivered;
-  result.webhooksFailed = hooks.failed;
-  // Abandoned import previews
-  await prisma.importJob.updateMany({ where: { status: "PREVIEW", createdAt: { lt: new Date(now - 7 * DAY) } }, data: { status: "CANCELLED" } });
   // Housekeeping
   await prisma.session.deleteMany({ where: { expiresAt: { lt: now } } });
   await prisma.verificationToken.deleteMany({ where: { expiresAt: { lt: new Date(now - 7 * DAY) } } });

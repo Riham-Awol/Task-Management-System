@@ -1,8 +1,8 @@
 import crypto from "node:crypto";
 
 /**
- * Encryption at rest for secrets the app must read back (TOTP secrets, webhook
- * signing secrets, integration credentials). AES-256-GCM with a key from
+ * Encryption at rest for secrets the app must read back (TOTP secrets).
+ * AES-256-GCM with a key from
  * ENCRYPTION_KEY (32 bytes, base64 or 64 hex characters). Never logged.
  *
  * Production refuses to run without ENCRYPTION_KEY. Development and tests fall

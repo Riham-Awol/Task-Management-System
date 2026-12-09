@@ -1,4 +1,5 @@
-// Add new default roles/permissions (e.g. CostIQ) to organizations created before they existed.
+// Bring existing organizations' roles up to date after an upgrade: add new default
+// roles and permissions, and remove retired ones (e.g. the former CostIQ roles).
 //   npm run roles:sync
 import "./register-alias.mjs";
 

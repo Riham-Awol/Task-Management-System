@@ -33,21 +33,14 @@ export const PERMISSIONS = {
   "role.manage": "Create and edit custom roles",
   "settings.manage": "Manage organization settings, branding and workflows",
   "audit.view": "View the audit trail",
-  // CostIQ — cost intelligence
-  "cost.view": "View cost intelligence for their own department",
-  "cost.view_all": "View cost intelligence for every department and branch",
-  "cost.manage": "Manage spend data, suppliers, subscriptions, workforce register, budgets and imports; run leakage detection",
-  "procurement.manage": "Create purchase orders, record goods receipts and supplier invoices",
-  "procurement.approve": "Approve purchase orders and supplier invoices (never their own)",
-  "savings.manage": "Create, edit, assign and comment on savings opportunities",
-  "savings.approve": "Approve or reject savings opportunities",
-  "savings.verify": "Verify realized savings (never for opportunities they are responsible for)",
-  "automation.manage": "Create and edit automation rules and scheduled cost alerts",
-  "integration.manage": "Manage API keys and outbound webhooks",
+  "report.schedule": "Schedule reports for other members and manage everyone's schedules",
 };
 
-/** Permission keys added by the CostIQ module (used to upgrade existing organizations' roles). */
-export const COST_PERMISSIONS = ["cost.view", "cost.view_all", "cost.manage", "procurement.manage", "procurement.approve", "savings.manage", "savings.approve", "savings.verify", "automation.manage", "integration.manage"];
+/** Permissions added after the first release (granted to matching default roles by `npm run roles:sync`). */
+export const ADDED_PERMISSIONS = ["report.schedule"];
+
+/** Default roles from earlier versions that no longer exist. */
+export const RETIRED_ROLE_KEYS = ["CFO", "PROCUREMENT_MANAGER", "IT_ADMIN", "HR_MANAGER", "AUDITOR", "DEPARTMENT_MANAGER", "EMPLOYEE"];
 
 export const ALL_PERMISSIONS = Object.keys(PERMISSIONS);
 
@@ -56,11 +49,9 @@ export const PERMISSION_GROUPS = [
   { label: "Tasks", keys: ["task.create", "task.edit", "task.assign", "task.delete", "task.review"] },
   { label: "Milestones & deliverables", keys: ["milestone.manage", "milestone.approve", "deliverable.approve"] },
   { label: "Finance", keys: ["finance.view", "finance.manage", "expense.submit", "expense.approve"] },
-  { label: "Reports & management", keys: ["report.view", "report.financial", "executive.view", "performance.view_all", "time.view_all"] },
+  { label: "Reports & management", keys: ["report.view", "report.financial", "report.schedule", "executive.view", "performance.view_all", "time.view_all"] },
   { label: "Work areas", keys: ["client.manage", "qa.manage", "document.manage", "communication.manage"] },
   { label: "Administration", keys: ["member.manage", "role.manage", "settings.manage", "audit.view"] },
-  { label: "Cost intelligence", keys: ["cost.view", "cost.view_all", "cost.manage", "procurement.manage", "procurement.approve", "savings.manage", "savings.approve", "savings.verify", "automation.manage"] },
-  { label: "Integrations", keys: ["integration.manage"] },
 ];
 
 const all = ALL_PERMISSIONS;
@@ -76,7 +67,7 @@ export const DEFAULT_ROLES = [
       "project.view", "project.view_all", "project.create", "project.edit",
       "task.create", "task.edit", "task.assign", "task.delete", "task.review",
       "milestone.manage", "milestone.approve", "deliverable.approve",
-      "finance.view", "expense.submit", "report.view", "executive.view",
+      "finance.view", "expense.submit", "report.view", "report.schedule", "executive.view",
       "performance.view_all", "time.view_all", "client.manage", "qa.manage",
       "document.manage", "communication.manage",
     ],
@@ -109,53 +100,12 @@ export const DEFAULT_ROLES = [
     description: "Manages payments, invoices, expenses and budgets",
     permissions: [
       "project.view", "project.view_all", "finance.view", "finance.manage", "expense.submit",
-      "expense.approve", "report.view", "report.financial", "executive.view", "client.manage",
-      "document.manage", "cost.view", "cost.view_all", "cost.manage", "procurement.approve", "savings.manage", "savings.verify", "automation.manage",
+      "expense.approve", "report.view", "report.financial", "report.schedule", "executive.view", "client.manage",
+      "document.manage",
     ],
   },
   { key: "CLIENT", name: "Client", description: "Client portal access to shared projects only", permissions: [], isClient: true },
   { key: "VIEWER", name: "Viewer", description: "Read-only access to projects", permissions: ["project.view", "project.view_all", "report.view"] },
-  // ── CostIQ roles ──
-  {
-    key: "CFO",
-    name: "Chief Financial Officer",
-    description: "Owns company spend, approves savings and procurement",
-    permissions: [
-      "project.view", "project.view_all", "finance.view", "finance.manage", "expense.approve", "report.view", "report.financial",
-      "executive.view", "audit.view", "cost.view", "cost.view_all", "cost.manage", "procurement.approve", "savings.manage", "savings.approve", "savings.verify", "automation.manage",
-    ],
-  },
-  {
-    key: "PROCUREMENT_MANAGER",
-    name: "Procurement Manager",
-    description: "Manages suppliers, purchase orders, receipts and supplier invoices",
-    permissions: ["cost.view", "cost.view_all", "cost.manage", "procurement.manage", "procurement.approve", "savings.manage", "report.view", "expense.submit"],
-  },
-  {
-    key: "IT_ADMIN",
-    name: "IT Administrator",
-    description: "Manages software subscriptions, licenses and cloud spend",
-    permissions: ["cost.view", "cost.view_all", "cost.manage", "savings.manage", "procurement.manage", "report.view", "expense.submit", "integration.manage"],
-  },
-  {
-    key: "HR_MANAGER",
-    name: "HR Manager",
-    description: "Maintains the workforce register and workforce costs",
-    permissions: ["cost.view", "cost.view_all", "cost.manage", "savings.manage", "report.view", "expense.submit"],
-  },
-  {
-    key: "AUDITOR",
-    name: "Auditor",
-    description: "Read-only access to financial data, findings and the audit trail",
-    permissions: ["project.view", "project.view_all", "finance.view", "report.view", "report.financial", "audit.view", "cost.view", "cost.view_all"],
-  },
-  {
-    key: "DEPARTMENT_MANAGER",
-    name: "Department Manager",
-    description: "Sees and manages spend and savings for their own department",
-    permissions: ["project.view", "report.view", "expense.submit", "expense.approve", "cost.view", "procurement.manage", "savings.manage"],
-  },
-  { key: "EMPLOYEE", name: "Employee", description: "Submits expenses and works on assigned tasks", permissions: ["project.view", "task.create", "task.edit", "expense.submit"] },
 ];
 
 export const SYSTEM_ROLE_KEYS = DEFAULT_ROLES.map((r) => r.key);

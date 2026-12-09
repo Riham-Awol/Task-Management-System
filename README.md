@@ -55,13 +55,19 @@ The seed creates its data through the same server functions the UI uses, so it f
 SEED_RESET=1 npm run db:seed
 ```
 
-## CostIQ — cost intelligence
+## Upgrading from a version that included CostIQ
 
-Under **Cost intelligence** in the sidebar (`/o/<org>/cost`): spend ledger, suppliers, SaaS licenses, workforce cost register, budgets, purchase orders with three-way invoice matching, CSV/XLSX imports, leakage detection, savings opportunities and independent verification of savings. Estimated and verified savings are always shown separately.
+CostIQ (cost intelligence) now lives in its own application: [Riham-Awol/SaveUP](https://github.com/Riham-Awol/SaveUP). The migration `20261211000000_remove_costiq` **drops the CostIQ tables**, so export any cost data you still need first. Then run:
 
-Demo logins (password `Demo@12345`, demo data is labelled): `cfo@`, `procurement@`, `itadmin@`, `hr@`, `auditor@`, `opsmanager@`, `employee@` — all `@northwind.test`.
+```bash
+npm run db:migrate
+```
 
-Existing installations: run `npm run db:migrate` then `npm run roles:sync`. Status, roadmap and what remains: [docs/costiq/PLAN.md](docs/costiq/PLAN.md).
+```bash
+npm run roles:sync
+```
+
+`roles:sync` removes the retired CostIQ roles, or turns them into custom roles if members still hold them so you can reassign those members. It also removes retired permissions and grants the new `report.schedule` permission to the default roles.
 
 ## Scripts
 
@@ -70,13 +76,14 @@ Existing installations: run `npm run db:migrate` then `npm run roles:sync`. Stat
 | `npm run dev` / `npm run build` / `npm start` | Develop, build, serve |
 | `npm run db:migrate` | Apply migrations (`prisma migrate deploy`) |
 | `npm run db:seed` | Load demo data |
+| `npm run roles:sync` | Update existing organizations' roles after an upgrade |
 | `npm run jobs` | Run background jobs once (see below) |
 | `npm test` | Unit and integration tests (Vitest; integration tests use `TEST_DATABASE_URL`) |
 | `npm run test:e2e` | Browser smoke test against a running server with the seed loaded |
 
 ### Background jobs
 
-These jobs send overdue and due-soon reminders, refresh payment-schedule statuses, raise budget alerts and create recurring tasks. Choose one way to run them:
+These jobs send overdue and due-soon reminders, refresh payment-schedule statuses, raise budget alerts, create recurring tasks and deliver scheduled reports. Choose one way to run them:
 
 - cron: `*/15 * * * * cd /srv/taskflow && npm run jobs`
 - HTTP: `POST /api/cron` with `Authorization: Bearer $CRON_SECRET`
@@ -88,7 +95,7 @@ These jobs send overdue and due-soon reminders, refresh payment-schedule statuse
 npm test
 ```
 
-There are 83 unit and integration tests. They cover project health, finance formulas, budget thresholds, deadlines, assignment history, performance metrics, role visibility, tenant isolation, the client portal and audit-chain integrity.
+There are 97 unit and integration tests. They cover project health, finance formulas, budget thresholds, deadlines, assignment history, performance metrics, role visibility, tenant isolation, the client portal, two-factor sign-in, scheduled reports, role upgrades and audit-chain integrity.
 
 To run the end-to-end smoke test, start the app with the seed loaded first:
 
@@ -102,7 +109,7 @@ Then, in another terminal:
 npm run test:e2e
 ```
 
-The smoke test signs in as every role and checks 116 pages and exports, including that restricted pages are denied. It writes screenshots to `test-results/e2e/`. It needs Playwright with Chromium (`npm i -D playwright && npx playwright install chromium`).
+The smoke test signs in as every role and runs 123 checks on pages, exports, scheduled reports and two-factor sign-in, including that restricted pages are denied. It writes screenshots to `test-results/e2e/`. It needs Playwright with Chromium (`npm i --no-save playwright && npx playwright install chromium`).
 
 ## Documentation
 
@@ -117,3 +124,23 @@ All settings are in [.env.example](.env.example). Highlights:
 - `STORAGE_DRIVER=local|supabase`: uploads go to local disk by default. Supabase Storage is optional.
 - `EMAIL_PROVIDER=none|smtp`: email is off by default, and every email is recorded in the `EmailLog` table. While it is off, invitation links are shown to the admin to copy.
 - `AUTH_REQUIRE_EMAIL_VERIFICATION`: enforce verified emails. Enable it only when email works.
+- `ENCRYPTION_KEY`: required in production. It encrypts two-factor secrets; generate one with `openssl rand -base64 32`.
+
+## Deployment
+
+**Docker:** copy `.env.example` to `.env`, then set `ENCRYPTION_KEY`, `APP_URL` and `CRON_SECRET`. Then run:
+
+```bash
+docker compose up -d --build
+```
+
+Compose starts PostgreSQL, the app (it applies migrations on start) and a jobs runner that calls `/api/cron` every 15 minutes.
+
+**CI:** `.github/workflows/ci.yml` runs on pushes and pull requests:
+
+1. Migrations on an empty database.
+2. A schema-drift check.
+3. The unit and integration tests.
+4. A production build.
+5. The browser smoke test.
+6. A Docker image build.

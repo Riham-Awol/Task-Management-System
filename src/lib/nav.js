@@ -32,14 +32,6 @@ export function buildNav(ctx, counts = {}) {
       ],
     },
     {
-      label: "Cost intelligence",
-      items: [
-        (can("cost.view") || can("cost.view_all")) && { href: `${base}/cost`, label: "Cost overview", icon: "PiggyBank" },
-        (can("cost.view") || can("cost.view_all")) && { href: `${base}/cost/leakage`, label: "Leakage", icon: "SearchCheck", badge: counts.costFindings },
-        (can("cost.view") || can("cost.view_all")) && { href: `${base}/cost/opportunities`, label: "Savings", icon: "BadgeDollarSign" },
-      ],
-    },
-    {
       label: "Team",
       items: [
         { href: `${base}/team`, label: "Team & workload", icon: "Users" },

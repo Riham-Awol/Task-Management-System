@@ -8,7 +8,7 @@ import { prisma } from "@/lib/db";
 export async function GET(req, { params }) {
   const { report } = await params;
   const { searchParams } = new URL(req.url);
-  const { ctx, error } = await routeContext(searchParams.get("org"), { allowApiKey: true });
+  const { ctx, error } = await routeContext(searchParams.get("org"));
   if (error) return error;
   try {
     const raw = Object.fromEntries([...searchParams.entries()].filter(([, v]) => v !== ""));

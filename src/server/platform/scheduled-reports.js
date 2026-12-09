@@ -32,16 +32,16 @@ function canSchedule(ctx) {
   return availableReports(ctx).length > 0;
 }
 
-/** Schedules the user created, or all of them for automation managers. */
+/** Schedules the user created, or all of them for members with report.schedule. */
 export async function listSchedules(ctx) {
   if (!canSchedule(ctx)) throw new ForbiddenError();
-  const where = { orgId: ctx.orgId, ...(hasPerm(ctx, "automation.manage") ? {} : { createdById: ctx.userId }) };
+  const where = { orgId: ctx.orgId, ...(hasPerm(ctx, "report.schedule") ? {} : { createdById: ctx.userId }) };
   return prisma.scheduledReport.findMany({ where, orderBy: { createdAt: "asc" }, include: { runs: { orderBy: { createdAt: "desc" }, take: 6 } } });
 }
 
 /**
  * Anyone who can run a report may schedule it for themselves. Sending to other
- * people needs automation.manage. Each recipient receives the report generated
+ * people needs report.schedule. Each recipient receives the report generated
  * with their own permissions and data scope, never the scheduler's.
  */
 export async function saveSchedule(ctx, input) {
@@ -49,7 +49,7 @@ export async function saveSchedule(ctx, input) {
   const def = REPORTS[s.reportKey];
   if (!def || !hasPerm(ctx, def.perm)) throw new AppError("You cannot run that report.");
   const recipients = [...new Set(s.recipientIds)];
-  if (recipients.some((id) => id !== ctx.userId) && !hasPerm(ctx, "automation.manage")) throw new ForbiddenError("You can only schedule reports for yourself.");
+  if (recipients.some((id) => id !== ctx.userId) && !hasPerm(ctx, "report.schedule")) throw new ForbiddenError("You can only schedule reports for yourself.");
   const n = await prisma.membership.count({ where: { orgId: ctx.orgId, status: "ACTIVE", userId: { in: recipients } } });
   if (n !== recipients.length) throw new AppError("Every recipient must be an active member.");
   const data = { name: s.name, reportKey: s.reportKey, format: s.format, frequency: s.frequency, dayOfWeek: s.frequency === "WEEKLY" ? s.dayOfWeek : null, dayOfMonth: s.frequency === "MONTHLY" ? s.dayOfMonth : null, hourUtc: s.hourUtc, recipientIds: recipients, enabled: s.enabled };
@@ -57,7 +57,7 @@ export async function saveSchedule(ctx, input) {
   if (s.id) {
     const ex = await prisma.scheduledReport.findFirst({ where: { id: s.id, orgId: ctx.orgId } });
     if (!ex) throw new NotFoundError("Schedule not found.");
-    if (ex.createdById !== ctx.userId && !hasPerm(ctx, "automation.manage")) throw new ForbiddenError();
+    if (ex.createdById !== ctx.userId && !hasPerm(ctx, "report.schedule")) throw new ForbiddenError();
     await prisma.scheduledReport.update({ where: { id: s.id }, data });
     await writeAudit(prisma, { orgId: ctx.orgId, actorId: ctx.userId, ip: ctx.ip, action: "schedule.update", entityType: "ScheduledReport", entityId: s.id, summary: `Updated scheduled report ${s.name}` });
     return { id: s.id };
@@ -70,7 +70,7 @@ export async function saveSchedule(ctx, input) {
 export async function deleteSchedule(ctx, { id }) {
   const ex = await prisma.scheduledReport.findFirst({ where: { id, orgId: ctx.orgId } });
   if (!ex) throw new NotFoundError("Schedule not found.");
-  if (ex.createdById !== ctx.userId && !hasPerm(ctx, "automation.manage")) throw new ForbiddenError();
+  if (ex.createdById !== ctx.userId && !hasPerm(ctx, "report.schedule")) throw new ForbiddenError();
   await prisma.scheduledReport.delete({ where: { id } });
   await writeAudit(prisma, { orgId: ctx.orgId, actorId: ctx.userId, ip: ctx.ip, action: "schedule.delete", entityType: "ScheduledReport", entityId: id, summary: `Deleted scheduled report ${ex.name}` });
 }
@@ -102,7 +102,7 @@ export async function deliverSchedule(schedule, now = new Date()) {
       const run = await prisma.reportRun.create({ data: { ...base, status: "DELIVERED", fileKey: key, fileName, mimeType: MIME[schedule.format], size: buf.length } });
       const link = `/api/report-runs/${run.id}`;
       await notify(prisma, { orgId: org.id, userIds: [userId], type: "REPORT", title: `Scheduled report ready: ${schedule.name}`, body: data.title, link });
-      if (emailEnabled()) await sendEmail({ to: ctx.user.email, subject: `[CostIQ] ${schedule.name}`, text: `${data.title}\n${data.subtitle || ""}\n\nAttached. Figures marked as estimates are not realized savings.`, attachments: [{ filename: fileName, content: buf, contentType: MIME[schedule.format] }] });
+      if (emailEnabled()) await sendEmail({ to: ctx.user.email, subject: `[TaskFlow] ${schedule.name}`, text: `${data.title}\n${data.subtitle || ""}\n\nThe report is attached.`, attachments: [{ filename: fileName, content: buf, contentType: MIME[schedule.format] }] });
       results.push(run);
     } catch (e) {
       results.push(await prisma.reportRun.create({ data: { ...base, status: "FAILED", error: String(e.message).slice(0, 300) } }));
@@ -128,7 +128,7 @@ export async function runDueSchedules(now = new Date()) {
 export async function runScheduleNow(ctx, { id }) {
   const s = await prisma.scheduledReport.findFirst({ where: { id, orgId: ctx.orgId } });
   if (!s) throw new NotFoundError("Schedule not found.");
-  if (s.createdById !== ctx.userId && !hasPerm(ctx, "automation.manage")) throw new ForbiddenError();
+  if (s.createdById !== ctx.userId && !hasPerm(ctx, "report.schedule")) throw new ForbiddenError();
   const runs = await deliverSchedule(s);
   await prisma.scheduledReport.update({ where: { id }, data: { lastRunAt: new Date() } });
   return { delivered: runs.filter((r) => r.status === "DELIVERED").length, skipped: runs.filter((r) => r.status !== "DELIVERED").map((r) => r.error) };

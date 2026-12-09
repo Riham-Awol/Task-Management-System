@@ -259,18 +259,18 @@ enum CustomFieldType {
 // ─────────────────────── Platform & identity ───────────────────────
 
 model User {
-  id              String    @id @default(cuid())
-  email           String    @unique
-  name            String
-  passwordHash    String
-  emailVerifiedAt DateTime?
-  isSuperAdmin    Boolean   @default(false)
-  disabledAt      DateTime?
-  title           String?
-  phone           String?
-  timezone        String    @default("UTC")
-  avatarColor     String    @default("#6366f1")
-  lastLoginAt     DateTime?
+  id               String    @id @default(cuid())
+  email            String    @unique
+  name             String
+  passwordHash     String
+  emailVerifiedAt  DateTime?
+  isSuperAdmin     Boolean   @default(false)
+  disabledAt       DateTime?
+  title            String?
+  phone            String?
+  timezone         String    @default("UTC")
+  avatarColor      String    @default("#6366f1")
+  lastLoginAt      DateTime?
   // Two-factor authentication (TOTP). The secret is encrypted with ENCRYPTION_KEY;
   // recovery codes are stored as SHA-256 hashes and each works once.
   mfaEnabledAt     DateTime?
@@ -278,8 +278,8 @@ model User {
   mfaPendingSecret String?
   mfaRecoveryCodes String[]  @default([])
   mfaLastStep      Int?
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
 
   sessions           Session[]
   tokens             VerificationToken[]
@@ -362,56 +362,41 @@ model Organization {
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
 
-  roles                Role[]
-  memberships          Membership[]
-  invitations          Invitation[]
-  departments          Department[]
-  clients              Client[]
-  projects             Project[]
-  projectTemplates     ProjectTemplate[]
-  taskStatuses         TaskStatus[]
-  tasks                Task[]
-  milestones           Milestone[]
-  invoices             Invoice[]
-  paymentSchedules     PaymentSchedule[]
-  payments             Payment[]
-  expenses             Expense[]
-  expenseCategories    ExpenseCategory[]
-  exchangeRates        ExchangeRate[]
-  timeEntries          TimeEntry[]
-  attachments          Attachment[]
-  comments             Comment[]
-  notifications        Notification[]
-  auditLogs            AuditLog[]
-  bugs                 Bug[]
-  testCases            TestCase[]
-  backlogItems         BacklogItem[]
-  changeRequests       ChangeRequest[]
-  releases             Release[]
-  deployments          Deployment[]
-  risks                Risk[]
-  announcements        Announcement[]
-  meetings             Meeting[]
-  decisions            Decision[]
+  roles             Role[]
+  memberships       Membership[]
+  invitations       Invitation[]
+  departments       Department[]
+  clients           Client[]
+  projects          Project[]
+  projectTemplates  ProjectTemplate[]
+  taskStatuses      TaskStatus[]
+  tasks             Task[]
+  milestones        Milestone[]
+  invoices          Invoice[]
+  paymentSchedules  PaymentSchedule[]
+  payments          Payment[]
+  expenses          Expense[]
+  expenseCategories ExpenseCategory[]
+  exchangeRates     ExchangeRate[]
+  timeEntries       TimeEntry[]
+  attachments       Attachment[]
+  comments          Comment[]
+  notifications     Notification[]
+  auditLogs         AuditLog[]
+  bugs              Bug[]
+  testCases         TestCase[]
+  backlogItems      BacklogItem[]
+  changeRequests    ChangeRequest[]
+  releases          Release[]
+  deployments       Deployment[]
+  risks             Risk[]
+  announcements     Announcement[]
+  meetings          Meeting[]
+  decisions         Decision[]
   // CostIQ
-  branches             Branch[]
-  suppliers            Supplier[]
-  employees            Employee[]
-  spendTransactions    SpendTransaction[]
-  subscriptions        Subscription[]
-  purchaseOrders       PurchaseOrder[]
-  supplierInvoices     SupplierInvoice[]
-  costBudgets          CostBudget[]
-  costFindings         CostFinding[]
-  savingsOpportunities SavingsOpportunity[]
-  importJobs           ImportJob[]
-  customFields         CustomFieldDefinition[]
-  budgetAlerts         BudgetAlert[]
-  apiKeys           ApiKey[]
-  webhooks          Webhook[]
-  automationRules   AutomationRule[]
+  customFields      CustomFieldDefinition[]
+  budgetAlerts      BudgetAlert[]
   scheduledReports  ScheduledReport[]
-  assistantMessages AssistantMessage[]
 }
 
 model Role {
@@ -433,20 +418,13 @@ model Role {
 }
 
 model Department {
-  id               String               @id @default(cuid())
-  orgId            String
-  name             String
-  createdAt        DateTime             @default(now())
-  org              Organization         @relation(fields: [orgId], references: [id], onDelete: Cascade)
-  memberships      Membership[]
-  tasks            Task[]
-  spend            SpendTransaction[]
-  employees        Employee[]
-  subscriptions    Subscription[]
-  purchaseOrders   PurchaseOrder[]
-  supplierInvoices SupplierInvoice[]
-  costBudgets      CostBudget[]
-  opportunities    SavingsOpportunity[]
+  id          String       @id @default(cuid())
+  orgId       String
+  name        String
+  createdAt   DateTime     @default(now())
+  org         Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  memberships Membership[]
+  tasks       Task[]
 
   @@unique([orgId, name])
 }
@@ -551,9 +529,9 @@ model Project {
   createdAt              DateTime      @default(now())
   updatedAt              DateTime      @updatedAt
 
-  org            Organization       @relation(fields: [orgId], references: [id], onDelete: Cascade)
-  client         Client?            @relation(fields: [clientId], references: [id], onDelete: SetNull)
-  manager        User?              @relation("ProjectManager", fields: [managerId], references: [id], onDelete: SetNull)
+  org            Organization      @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  client         Client?           @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  manager        User?             @relation("ProjectManager", fields: [managerId], references: [id], onDelete: SetNull)
   members        ProjectMember[]
   tasks          Task[]
   milestones     Milestone[]
@@ -577,8 +555,6 @@ model Project {
   meetings       Meeting[]
   decisions      Decision[]
   budgetAlerts   BudgetAlert[]
-  spend          SpendTransaction[] @relation("ProjectSpend")
-  purchaseOrders PurchaseOrder[]    @relation("ProjectPurchaseOrders")
 
   @@unique([orgId, code])
   @@index([orgId, status])
@@ -1362,652 +1338,6 @@ model Risk {
 
 // ══════════════════════════════ CostIQ — cost intelligence ══════════════════════════════
 
-enum SpendCategory {
-  SOFTWARE
-  CLOUD
-  HOSTING
-  PROCUREMENT
-  PAYROLL
-  OVERTIME
-  CONTRACTOR
-  BENEFITS
-  MARKETING
-  UTILITIES
-  RENT
-  TRANSPORT
-  FUEL
-  MAINTENANCE
-  EQUIPMENT
-  TRAVEL
-  PROFESSIONAL_SERVICES
-  OTHER
-}
-
-enum DataSource {
-  MANUAL
-  IMPORT
-  INTEGRATION
-}
-
-model Branch {
-  id           String             @id @default(cuid())
-  orgId        String
-  name         String
-  code         String?
-  city         String?
-  country      String?
-  areaSqm      Decimal?           @db.Decimal(12, 2)
-  isDemo       Boolean            @default(false)
-  archivedAt   DateTime?
-  createdAt    DateTime           @default(now())
-  org          Organization       @relation(fields: [orgId], references: [id], onDelete: Cascade)
-  transactions SpendTransaction[]
-  employees    Employee[]
-  budgets      CostBudget[]
-
-  @@unique([orgId, name])
-}
-
-model Supplier {
-  id             String             @id @default(cuid())
-  orgId          String
-  name           String
-  normalizedName String
-  taxId          String?
-  email          String?
-  phone          String?
-  category       SpendCategory      @default(OTHER)
-  paymentTerms   String?
-  rating         Int? // 1-5 performance rating entered by procurement
-  notes          String?
-  isDemo         Boolean            @default(false)
-  deletedAt      DateTime?
-  createdAt      DateTime           @default(now())
-  updatedAt      DateTime           @updatedAt
-  org            Organization       @relation(fields: [orgId], references: [id], onDelete: Cascade)
-  transactions   SpendTransaction[]
-  subscriptions  Subscription[]
-  purchaseOrders PurchaseOrder[]
-  invoices       SupplierInvoice[]
-
-  @@index([orgId, normalizedName])
-}
-
-enum EmployeeStatus {
-  ACTIVE
-  TERMINATED
-}
-
-enum EmploymentType {
-  EMPLOYEE
-  CONTRACTOR
-}
-
-/// Workforce register used for cost analysis (licenses, contractor and overtime spend). Not a payroll system.
-model Employee {
-  id             String         @id @default(cuid())
-  orgId          String
-  name           String
-  email          String
-  departmentId   String?
-  branchId       String?
-  employmentType EmploymentType @default(EMPLOYEE)
-  status         EmployeeStatus @default(ACTIVE)
-  terminatedAt   DateTime?
-  isDemo         Boolean        @default(false)
-  createdAt      DateTime       @default(now())
-  updatedAt      DateTime       @updatedAt
-  org            Organization   @relation(fields: [orgId], references: [id], onDelete: Cascade)
-  department     Department?    @relation(fields: [departmentId], references: [id], onDelete: SetNull)
-  branch         Branch?        @relation(fields: [branchId], references: [id], onDelete: SetNull)
-
-  @@unique([orgId, email])
-}
-
-/// Company spend ledger. Keeps the original amount/currency AND the converted base amount with the rate used.
-model SpendTransaction {
-  id           String        @id @default(cuid())
-  orgId        String
-  date         DateTime
-  description  String
-  supplierId   String?
-  departmentId String?
-  branchId     String?
-  projectId    String?
-  category     SpendCategory @default(OTHER)
-  amount       Decimal       @db.Decimal(18, 2)
-  currency     String
-  baseAmount   Decimal       @db.Decimal(18, 2)
-  baseCurrency String
-  fxRate       Decimal       @db.Decimal(18, 8)
-  isOneTime    Boolean       @default(false)
-  reference    String?
-  source       DataSource    @default(MANUAL)
-  importJobId  String?
-  isDemo       Boolean       @default(false)
-  createdById  String?
-  deletedAt    DateTime?
-  createdAt    DateTime      @default(now())
-  org          Organization  @relation(fields: [orgId], references: [id], onDelete: Cascade)
-  supplier     Supplier?     @relation(fields: [supplierId], references: [id], onDelete: SetNull)
-  department   Department?   @relation(fields: [departmentId], references: [id], onDelete: SetNull)
-  branch       Branch?       @relation(fields: [branchId], references: [id], onDelete: SetNull)
-  project      Project?      @relation("ProjectSpend", fields: [projectId], references: [id], onDelete: SetNull)
-  importJob    ImportJob?    @relation(fields: [importJobId], references: [id], onDelete: SetNull)
-
-  @@index([orgId, date])
-  @@index([orgId, supplierId])
-  @@index([orgId, departmentId])
-}
-
-enum BillingCycle {
-  MONTHLY
-  ANNUAL
-}
-
-enum SubscriptionStatus {
-  ACTIVE
-  CANCELLED
-}
-
-model Subscription {
-  id             String                @id @default(cuid())
-  orgId          String
-  supplierId     String?
-  name           String // product name, e.g. "Zoom Business"
-  vendor         String
-  functionTag    String? // what it does, e.g. "video-conferencing"; used for overlap detection
-  departmentId   String?
-  ownerEmail     String?
-  plan           String?
-  billingCycle   BillingCycle          @default(MONTHLY)
-  cost           Decimal               @db.Decimal(18, 2) // per billing cycle
-  currency       String
-  seatsPurchased Int                   @default(0)
-  renewalDate    DateTime?
-  autoRenew      Boolean               @default(true)
-  status         SubscriptionStatus    @default(ACTIVE)
-  cancelledAt    DateTime?
-  isDemo         Boolean               @default(false)
-  createdAt      DateTime              @default(now())
-  updatedAt      DateTime              @updatedAt
-  org            Organization          @relation(fields: [orgId], references: [id], onDelete: Cascade)
-  supplier       Supplier?             @relation(fields: [supplierId], references: [id], onDelete: SetNull)
-  department     Department?           @relation(fields: [departmentId], references: [id], onDelete: SetNull)
-  licenses       SubscriptionLicense[]
-  prices         SubscriptionPrice[]
-
-  @@index([orgId])
-}
-
-enum ActivitySource {
-  NONE
-  IMPORT
-  INTEGRATION
-}
-
-model SubscriptionLicense {
-  id             String         @id @default(cuid())
-  subscriptionId String
-  assigneeEmail  String
-  assigneeName   String?
-  lastActiveAt   DateTime?
-  activitySource ActivitySource @default(NONE)
-  removedAt      DateTime?
-  createdAt      DateTime       @default(now())
-  subscription   Subscription   @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
-
-  @@unique([subscriptionId, assigneeEmail])
-}
-
-model SubscriptionPrice {
-  id             String       @id @default(cuid())
-  subscriptionId String
-  cost           Decimal      @db.Decimal(18, 2)
-  currency       String
-  effectiveDate  DateTime
-  note           String?
-  createdAt      DateTime     @default(now())
-  subscription   Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
-
-  @@index([subscriptionId, effectiveDate])
-}
-
-enum PurchaseOrderStatus {
-  DRAFT
-  PENDING_APPROVAL
-  APPROVED
-  REJECTED
-  RECEIVED
-  CLOSED
-}
-
-model PurchaseOrder {
-  id           String              @id @default(cuid())
-  orgId        String
-  number       String
-  supplierId   String
-  departmentId String?
-  projectId    String?
-  status       PurchaseOrderStatus @default(DRAFT)
-  orderDate    DateTime
-  currency     String
-  total        Decimal             @default(0) @db.Decimal(18, 2)
-  notes        String?
-  createdById  String
-  approvedById String?
-  approvedAt   DateTime?
-  decisionNote String?
-  isDemo       Boolean             @default(false)
-  createdAt    DateTime            @default(now())
-  updatedAt    DateTime            @updatedAt
-  org          Organization        @relation(fields: [orgId], references: [id], onDelete: Cascade)
-  supplier     Supplier            @relation(fields: [supplierId], references: [id])
-  department   Department?         @relation(fields: [departmentId], references: [id], onDelete: SetNull)
-  project      Project?            @relation("ProjectPurchaseOrders", fields: [projectId], references: [id], onDelete: SetNull)
-  items        PurchaseOrderItem[]
-  receipts     GoodsReceipt[]
-  invoices     SupplierInvoice[]
-
-  @@unique([orgId, number])
-}
-
-model PurchaseOrderItem {
-  id              String                @id @default(cuid())
-  purchaseOrderId String
-  description     String
-  itemKey         String // normalized description used for price comparison
-  quantity        Decimal               @db.Decimal(14, 3)
-  unitPrice       Decimal               @db.Decimal(18, 2)
-  lineTotal       Decimal               @db.Decimal(18, 2)
-  order           Int                   @default(0)
-  purchaseOrder   PurchaseOrder         @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
-  receiptItems    GoodsReceiptItem[]
-  invoiceItems    SupplierInvoiceItem[]
-}
-
-model GoodsReceipt {
-  id              String             @id @default(cuid())
-  orgId           String
-  purchaseOrderId String
-  receivedAt      DateTime
-  receivedById    String
-  note            String?
-  createdAt       DateTime           @default(now())
-  purchaseOrder   PurchaseOrder      @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
-  items           GoodsReceiptItem[]
-}
-
-model GoodsReceiptItem {
-  id                  String            @id @default(cuid())
-  receiptId           String
-  purchaseOrderItemId String
-  quantityReceived    Decimal           @db.Decimal(14, 3)
-  receipt             GoodsReceipt      @relation(fields: [receiptId], references: [id], onDelete: Cascade)
-  purchaseOrderItem   PurchaseOrderItem @relation(fields: [purchaseOrderItemId], references: [id], onDelete: Cascade)
-}
-
-enum SupplierInvoiceStatus {
-  RECEIVED
-  MATCHED
-  DISCREPANCY
-  APPROVED
-  PAID
-  REJECTED
-}
-
-/// Accounts-payable invoice received FROM a supplier (distinct from client invoices).
-model SupplierInvoice {
-  id               String                @id @default(cuid())
-  orgId            String
-  supplierId       String
-  invoiceNumber    String
-  normalizedNumber String
-  invoiceDate      DateTime
-  dueDate          DateTime?
-  currency         String
-  subtotal         Decimal               @default(0) @db.Decimal(18, 2)
-  taxTotal         Decimal               @default(0) @db.Decimal(18, 2)
-  total            Decimal               @default(0) @db.Decimal(18, 2)
-  purchaseOrderId  String?
-  departmentId     String?
-  status           SupplierInvoiceStatus @default(RECEIVED)
-  matchResult      Json?
-  reviewNote       String?
-  paidAt           DateTime?
-  source           DataSource            @default(MANUAL)
-  isDemo           Boolean               @default(false)
-  createdById      String?
-  createdAt        DateTime              @default(now())
-  updatedAt        DateTime              @updatedAt
-  org              Organization          @relation(fields: [orgId], references: [id], onDelete: Cascade)
-  supplier         Supplier              @relation(fields: [supplierId], references: [id])
-  purchaseOrder    PurchaseOrder?        @relation(fields: [purchaseOrderId], references: [id], onDelete: SetNull)
-  department       Department?           @relation(fields: [departmentId], references: [id], onDelete: SetNull)
-  items            SupplierInvoiceItem[]
-
-  @@index([orgId, supplierId, normalizedNumber])
-}
-
-model SupplierInvoiceItem {
-  id                  String             @id @default(cuid())
-  invoiceId           String
-  purchaseOrderItemId String?
-  description         String
-  itemKey             String
-  quantity            Decimal            @db.Decimal(14, 3)
-  unitPrice           Decimal            @db.Decimal(18, 2)
-  taxPct              Decimal            @default(0) @db.Decimal(6, 3)
-  lineTotal           Decimal            @db.Decimal(18, 2)
-  order               Int                @default(0)
-  invoice             SupplierInvoice    @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
-  purchaseOrderItem   PurchaseOrderItem? @relation(fields: [purchaseOrderItemId], references: [id], onDelete: SetNull)
-}
-
-model CostBudget {
-  id           String         @id @default(cuid())
-  orgId        String
-  name         String
-  departmentId String?
-  branchId     String?
-  category     SpendCategory?
-  periodStart  DateTime
-  periodEnd    DateTime
-  amount       Decimal        @db.Decimal(18, 2) // in base currency
-  isDemo       Boolean        @default(false)
-  createdAt    DateTime       @default(now())
-  org          Organization   @relation(fields: [orgId], references: [id], onDelete: Cascade)
-  department   Department?    @relation(fields: [departmentId], references: [id], onDelete: SetNull)
-  branch       Branch?        @relation(fields: [branchId], references: [id], onDelete: SetNull)
-}
-
-enum FindingStatus {
-  OPEN
-  DISMISSED
-  CONVERTED
-  RESOLVED
-}
-
-enum Confidence {
-  LOW
-  MEDIUM
-  HIGH
-}
-
-/// Output of the leakage detection engine. `fingerprint` makes re-runs idempotent.
-model CostFinding {
-  id             String              @id @default(cuid())
-  orgId          String
-  type           String
-  fingerprint    String
-  title          String
-  description    String
-  departments    String[]            @default([])
-  departmentId   String? // primary department, used for data scope
-  evidence       Json
-  impactAmount   Decimal?            @db.Decimal(18, 2) // estimated annual impact, base currency
-  confidence     Confidence
-  recommendation String
-  status         FindingStatus       @default(OPEN)
-  dismissReason  String?
-  dismissedById  String?
-  detectedAt     DateTime            @default(now())
-  lastSeenAt     DateTime            @default(now())
-  org            Organization        @relation(fields: [orgId], references: [id], onDelete: Cascade)
-  opportunity    SavingsOpportunity?
-
-  @@unique([orgId, fingerprint])
-  @@index([orgId, status])
-}
-
-enum OpportunityStatus {
-  NEW
-  UNDER_REVIEW
-  APPROVED
-  REJECTED
-  IN_PROGRESS
-  IMPLEMENTED
-  VERIFIED
-  CLOSED
-}
-
-enum Level {
-  LOW
-  MEDIUM
-  HIGH
-}
-
-model SavingsOpportunity {
-  id                          String                @id @default(cuid())
-  orgId                       String
-  number                      Int
-  title                       String
-  description                 String
-  departmentId                String?
-  category                    SpendCategory         @default(OTHER)
-  findingId                   String?               @unique
-  // Cost base this opportunity targets; used to prevent double-counting verified savings
-  targetType                  String? // SUBSCRIPTION | SUPPLIER | CATEGORY | OTHER
-  targetId                    String?
-  evidence                    String?
-  currentMonthlyCost          Decimal               @default(0) @db.Decimal(18, 2)
-  estimatedMonthlySavings     Decimal               @default(0) @db.Decimal(18, 2)
-  estimatedOneTimeSavings     Decimal               @default(0) @db.Decimal(18, 2)
-  estimatedImplementationCost Decimal               @default(0) @db.Decimal(18, 2)
-  confidence                  Int                   @default(50) // 0-100
-  risk                        Level                 @default(LOW)
-  difficulty                  Level                 @default(LOW)
-  recommendedAction           String
-  ownerId                     String?
-  status                      OpportunityStatus     @default(NEW)
-  reviewDate                  DateTime?
-  approvedById                String?
-  approvedAt                  DateTime?
-  implementedAt               DateTime?
-  completedAt                 DateTime?
-  isDemo                      Boolean               @default(false)
-  createdById                 String
-  createdAt                   DateTime              @default(now())
-  updatedAt                   DateTime              @updatedAt
-  org                         Organization          @relation(fields: [orgId], references: [id], onDelete: Cascade)
-  department                  Department?           @relation(fields: [departmentId], references: [id], onDelete: SetNull)
-  finding                     CostFinding?          @relation(fields: [findingId], references: [id], onDelete: SetNull)
-  events                      OpportunityEvent[]
-  verifications               SavingsVerification[]
-
-  @@unique([orgId, number])
-  @@index([orgId, status])
-}
-
-/// Append-only (database trigger) history of an opportunity: status changes, assignments, comments.
-model OpportunityEvent {
-  id            String             @id @default(cuid())
-  opportunityId String
-  actorId       String
-  type          String // CREATED | STATUS | ASSIGNED | COMMENT | UPDATED
-  fromStatus    OpportunityStatus?
-  toStatus      OpportunityStatus?
-  comment       String?
-  createdAt     DateTime           @default(now())
-  opportunity   SavingsOpportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
-
-  @@index([opportunityId, createdAt])
-}
-
-enum VerificationStatus {
-  PENDING
-  VERIFIED
-  REJECTED
-}
-
-model SavingsVerification {
-  id                  String             @id @default(cuid())
-  orgId               String
-  opportunityId       String
-  method              String // SPEND_COMPARISON | MANUAL_EVIDENCE
-  baselineStart       DateTime
-  baselineEnd         DateTime
-  verifyStart         DateTime
-  verifyEnd           DateTime
-  baselineMonthly     Decimal            @db.Decimal(18, 2)
-  actualMonthly       Decimal            @db.Decimal(18, 2)
-  volumeFactor        Decimal            @default(1) @db.Decimal(10, 4)
-  months              Decimal            @db.Decimal(8, 2)
-  monthlyReduction    Decimal            @db.Decimal(18, 2)
-  oneTimeSavings      Decimal            @default(0) @db.Decimal(18, 2)
-  implementationCost  Decimal            @default(0) @db.Decimal(18, 2)
-  netSavings          Decimal            @db.Decimal(18, 2)
-  annualizedRecurring Decimal            @db.Decimal(18, 2)
-  currency            String
-  evidence            String
-  calculation         Json
-  status              VerificationStatus @default(PENDING)
-  submittedById       String
-  verifiedById        String?
-  verifiedAt          DateTime?
-  decisionNote        String?
-  createdAt           DateTime           @default(now())
-  opportunity         SavingsOpportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
-
-  @@index([orgId, status])
-}
-
-enum ImportType {
-  TRANSACTIONS
-  SUPPLIERS
-  SUBSCRIPTIONS
-  LICENSES
-  EMPLOYEES
-  BUDGETS
-}
-
-enum ImportStatus {
-  PREVIEW
-  COMMITTED
-  CANCELLED
-}
-
-model ImportJob {
-  id            String             @id @default(cuid())
-  orgId         String
-  type          ImportType
-  filename      String
-  status        ImportStatus       @default(PREVIEW)
-  totalRows     Int                @default(0)
-  validRows     Int                @default(0)
-  errorRows     Int                @default(0)
-  duplicateRows Int                @default(0)
-  rows          Json // normalized rows with per-row errors/duplicate flags (preview)
-  createdById   String
-  committedAt   DateTime?
-  createdAt     DateTime           @default(now())
-  org           Organization       @relation(fields: [orgId], references: [id], onDelete: Cascade)
-  transactions  SpendTransaction[]
-
-  @@index([orgId, createdAt])
-}
-
-
-// ─────────────────────── CostIQ platform services ───────────────────────
-
-/// Organization API key. Only a SHA-256 hash is stored; the key is shown once.
-/// A key acts with its creator's current permissions, limited to read access.
-model ApiKey {
-  id          String    @id @default(cuid())
-  orgId       String
-  name        String
-  prefix      String
-  keyHash     String    @unique
-  scopes      String[]
-  createdById String
-  lastUsedAt  DateTime?
-  expiresAt   DateTime?
-  revokedAt   DateTime?
-  createdAt   DateTime  @default(now())
-  org         Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
-
-  @@index([orgId])
-}
-
-enum DeliveryStatus {
-  PENDING
-  SUCCESS
-  FAILED
-}
-
-/// Outbound webhook. Payloads are signed with HMAC-SHA256 using an encrypted secret.
-model Webhook {
-  id          String    @id @default(cuid())
-  orgId       String
-  name        String
-  url         String
-  events      String[]
-  secretEnc   String
-  enabled     Boolean   @default(true)
-  createdById String
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
-  org         Organization      @relation(fields: [orgId], references: [id], onDelete: Cascade)
-  deliveries  WebhookDelivery[]
-
-  @@index([orgId])
-}
-
-model WebhookDelivery {
-  id            String         @id @default(cuid())
-  orgId         String
-  webhookId     String
-  event         String
-  payload       Json
-  status        DeliveryStatus @default(PENDING)
-  attempts      Int            @default(0)
-  responseCode  Int?
-  error         String?
-  nextAttemptAt DateTime       @default(now())
-  deliveredAt   DateTime?
-  createdAt     DateTime       @default(now())
-  webhook       Webhook        @relation(fields: [webhookId], references: [id], onDelete: Cascade)
-
-  @@index([status, nextAttemptAt])
-  @@index([webhookId, createdAt])
-}
-
-/// Automation rule: when a leakage finding matching the conditions appears,
-/// run the listed actions. Actions are limited to notifications, ownership
-/// suggestions, draft opportunities and webhooks: never payments or approvals.
-model AutomationRule {
-  id          String    @id @default(cuid())
-  orgId       String
-  name        String
-  enabled     Boolean   @default(true)
-  trigger     String    @default("FINDING_DETECTED")
-  conditions  Json
-  actions     Json
-  createdById String
-  lastFiredAt DateTime?
-  fireCount   Int       @default(0)
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
-  org         Organization    @relation(fields: [orgId], references: [id], onDelete: Cascade)
-  runs        AutomationRun[]
-
-  @@index([orgId, enabled])
-}
-
-model AutomationRun {
-  id         String   @id @default(cuid())
-  orgId      String
-  ruleId     String
-  entityType String
-  entityId   String
-  outcome    Json
-  createdAt  DateTime @default(now())
-  rule       AutomationRule @relation(fields: [ruleId], references: [id], onDelete: Cascade)
-
-  @@unique([ruleId, entityType, entityId])
-  @@index([orgId, createdAt])
-}
-
 enum ReportFrequency {
   DAILY
   WEEKLY
@@ -2041,7 +1371,7 @@ model ScheduledReport {
 }
 
 model ReportRun {
-  id          String   @id @default(cuid())
+  id          String          @id @default(cuid())
   orgId       String
   scheduleId  String
   recipientId String
@@ -2051,24 +1381,9 @@ model ReportRun {
   mimeType    String?
   size        Int?
   error       String?
-  createdAt   DateTime @default(now())
+  createdAt   DateTime        @default(now())
   schedule    ScheduledReport @relation(fields: [scheduleId], references: [id], onDelete: Cascade)
 
   @@index([recipientId, createdAt])
   @@index([scheduleId, createdAt])
-}
-
-/// Questions asked to the cost assistant and the evidence-backed answers given.
-model AssistantMessage {
-  id        String   @id @default(cuid())
-  orgId     String
-  userId    String
-  question  String
-  intent    String
-  answer    Json
-  provider  String
-  createdAt DateTime @default(now())
-  org       Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
-
-  @@index([orgId, userId, createdAt])
 }

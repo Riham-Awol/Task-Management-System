@@ -27,7 +27,7 @@ export default async function ScheduledReportsPage({ params }) {
     memberOptions(ctx),
     prisma.reportRun.findMany({ where: { orgId: ctx.orgId, recipientId: ctx.userId }, orderBy: { createdAt: "desc" }, take: 20, include: { schedule: { select: { name: true } } } }),
   ]);
-  const opts = { reports: reports.map((r) => ({ value: r.key, label: r.title })), members, me: ctx.userId, canSendToOthers: hasPerm(ctx, "automation.manage") };
+  const opts = { reports: reports.map((r) => ({ value: r.key, label: r.title })), members, me: ctx.userId, canSendToOthers: hasPerm(ctx, "report.schedule") };
   const names = Object.fromEntries(members.map((m) => [m.value, m.label]));
   const slug = ctx.org.slug;
   const when = (s) => `${s.frequency === "DAILY" ? "Daily" : s.frequency === "WEEKLY" ? `Every ${DAYS[s.dayOfWeek]}` : `Monthly on day ${s.dayOfMonth}`} at ${String(s.hourUtc).padStart(2, "0")}:00 UTC`;
