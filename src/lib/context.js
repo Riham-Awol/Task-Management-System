@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/db";
 import { ForbiddenError, NotFoundError } from "@/lib/errors";
 import { DEFAULT_ORG_SETTINGS } from "@/lib/constants";
+import { ALL_PERMISSIONS } from "@/lib/permissions";
 
 /**
  * Build the authorization context for a user inside an organization.
@@ -15,7 +16,8 @@ export async function loadOrgContext(userId, orgSlugOrId, { byId = false } = {})
     include: { role: true, user: true },
   });
   if (!membership || membership.status !== "ACTIVE" || membership.user.disabledAt) return null;
-  const perms = new Set(membership.role.permissions);
+  // The owner always holds every permission, including those added by later modules.
+  const perms = new Set(membership.role.key === "OWNER" ? ALL_PERMISSIONS : membership.role.permissions);
   return {
     user: membership.user,
     userId,

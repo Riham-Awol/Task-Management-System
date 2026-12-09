@@ -9,6 +9,7 @@ import { isOverdue, daysOverdue } from "@/lib/calc/tasks";
 import { deriveInvoiceStatus } from "@/lib/calc/finance";
 import { D } from "@/lib/calc/money";
 import { workloadBand } from "@/lib/calc/performance";
+import { COST_REPORTS, costBuilders } from "@/server/cost/reports";
 
 const d = (x) => (x ? new Date(x).toISOString().slice(0, 10) : "");
 const pct = (x) => (x === null || x === undefined ? "—" : `${x}%`);
@@ -29,6 +30,7 @@ export const REPORTS = {
   "delayed-projects": { title: "Delayed Projects Report", perm: "report.view" },
   "team-workload": { title: "Team Workload Report", perm: "report.view" },
   "executive-summary": { title: "Management Executive Summary", perm: "executive.view" },
+  ...COST_REPORTS,
 };
 
 export function availableReports(ctx) {
@@ -50,6 +52,7 @@ export async function generateReport(ctx, key, filters = {}) {
 }
 
 const builders = {
+  ...costBuilders,
   async "weekly-progress"(ctx, f) {
     const projects = (await projectsOverview(ctx, { projectId: f.projectId })).filter((p) => !["CANCELLED"].includes(p.status));
     const ids = projects.map((p) => p.id);
