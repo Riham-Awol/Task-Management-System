@@ -1,9 +1,10 @@
+import { Users, MailPlus } from "lucide-react";
 import { pageCtx } from "@/lib/page";
 import { prisma } from "@/lib/db";
 import { hasPerm } from "@/lib/context";
 import { listMembers } from "@/server/org";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { Avatar } from "@/components/ui/misc";
+import { Avatar, CardIcon } from "@/components/ui/misc";
 import { Badge } from "@/components/ui/badge";
 import { Table, THead, TBody, TR, TH, TD } from "@/components/ui/table";
 import { Forbidden } from "@/components/app/forbidden";
@@ -27,7 +28,7 @@ export default async function MembersPage({ params, searchParams }) {
   return (
     <div className="space-y-6">
       <Card>
-        <CardHeader className="flex-row items-start justify-between gap-3"><CardTitle>Members ({members.length})</CardTitle><div className="max-w-md"><InviteDialog orgSlug={ctx.org.slug} roles={roleOpts} clients={clientOpts} defaultClientId={sp.inviteClient} /></div></CardHeader>
+        <CardHeader className="flex-row items-start justify-between gap-3"><CardTitle className="flex items-center gap-3"><CardIcon icon={Users} />Members ({members.length})</CardTitle><div className="max-w-md"><InviteDialog orgSlug={ctx.org.slug} roles={roleOpts} clients={clientOpts} defaultClientId={sp.inviteClient} /></div></CardHeader>
         <CardContent className="p-0">
           <Table>
             <THead><TR><TH>Member</TH><TH>Role</TH><TH>Department</TH><TH>Capacity</TH><TH>Status</TH><TH>Joined</TH><TH /></TR></THead>
@@ -46,7 +47,7 @@ export default async function MembersPage({ params, searchParams }) {
         </CardContent>
       </Card>
       <Card>
-        <CardHeader><CardTitle>Pending invitations ({invites.length})</CardTitle></CardHeader>
+        <CardHeader><CardTitle className="flex items-center gap-3"><CardIcon icon={MailPlus} />Pending invitations ({invites.length})</CardTitle></CardHeader>
         <CardContent className="p-0">
           {invites.length === 0 ? <p className="px-5 pb-5 text-sm text-muted-foreground">No pending invitations.</p> : (
             <Table><THead><TR><TH>Email</TH><TH>Role</TH><TH>Sent</TH><TH>Expires</TH><TH /></TR></THead>

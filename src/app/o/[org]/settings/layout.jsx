@@ -1,6 +1,8 @@
 import { pageCtx } from "@/lib/page";
 import { hasPerm } from "@/lib/context";
-import { PageHeader } from "@/components/ui/misc";
+import Link from "next/link";
+import { UserCircle } from "lucide-react";
+import { HeroBanner } from "@/components/ui/misc";
 import { TabNav } from "@/components/app/filters";
 
 export const metadata = { title: "Settings" };
@@ -18,9 +20,16 @@ export default async function SettingsLayout({ children, params }) {
     (s || hasPerm(ctx, "project.create")) && { href: `${b}/templates`, label: "Project templates" },
   ].filter(Boolean);
   return (
-    <div>
-      <PageHeader title="Settings" description={`Organization settings for ${ctx.org.name}. Your personal profile, password and sessions are under Account.`} />
-      <TabNav tabs={tabs} />
+    <div className="space-y-6">
+      <HeroBanner
+        eyebrow={`Settings · ${ctx.org.name}`}
+        title="Organization"
+        highlight="settings."
+        description="Branding, people, roles and how work flows. Your own profile, password and sessions are under Account."
+        actions={<Link href="/account" className="inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-full border border-white/20 bg-white/5 px-4 text-sm font-medium text-white backdrop-blur transition hover:bg-white/10"><UserCircle className="size-4" /> Account</Link>}
+      >
+        <TabNav tabs={tabs} variant="dark" />
+      </HeroBanner>
       {children}
     </div>
   );

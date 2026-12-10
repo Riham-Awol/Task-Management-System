@@ -45,7 +45,8 @@ export function FilterBar({ filters, className }) {
 }
 
 /** Link-based tabs that preserve nothing but the href. */
-export function TabNav({ tabs }) {
+export function TabNav({ tabs, variant = "default" }) {
+  const dark = variant === "dark";
   const pathname = usePathname();
   const sp = useSearchParams();
   const ref = useRef(null);
@@ -70,7 +71,7 @@ export function TabNav({ tabs }) {
     return () => el.removeEventListener("wheel", onWheel);
   }, []);
   return (
-    <div ref={ref} className="no-scrollbar mb-6 flex gap-1 overflow-x-auto overscroll-x-contain border-b">
+    <div ref={ref} className={cn("no-scrollbar flex gap-1 overflow-x-auto overscroll-x-contain", dark ? "-mx-1 px-1 py-1" : "mb-6 border-b")}>
       {tabs.map((t) => {
         const [path, query] = t.href.split("?");
         // Serializable matching rules (tabs are built in server components):
@@ -80,9 +81,13 @@ export function TabNav({ tabs }) {
           ? pathOk && new URLSearchParams(query).toString() === new URLSearchParams([...sp.entries()].filter(([k]) => new URLSearchParams(query).has(k))).toString()
           : pathOk && !(t.unlessParam && sp.get(t.unlessParam));
         return (
-          <Link key={t.href} href={t.href} aria-current={active ? "page" : undefined} className={cn("-mb-px whitespace-nowrap border-b-2 px-3 py-2 text-sm font-medium transition-colors", active ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground")}>
+          <Link key={t.href} href={t.href} aria-current={active ? "page" : undefined} className={cn(
+              dark
+                ? cn("whitespace-nowrap rounded-full px-4 py-2 text-sm font-medium transition", active ? "bg-linear-to-r from-primary to-[#a33a5e] text-white shadow-[0_8px_20px_-8px_rgba(166,46,88,0.85)]" : "border border-white/10 bg-white/[0.06] text-white/70 hover:bg-white/[0.12] hover:text-white")
+                : cn("-mb-px whitespace-nowrap border-b-2 px-3 py-2 text-sm font-medium transition-colors", active ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground"),
+            )}>
             {t.label}
-            {t.count ? <span className="ml-1.5 rounded-full bg-slate-100 px-1.5 text-xs text-slate-600">{t.count}</span> : null}
+            {t.count ? <span className={cn("ml-1.5 rounded-full px-1.5 text-xs", dark ? "bg-white/15 text-white" : "bg-slate-100 text-slate-600")}>{t.count}</span> : null}
           </Link>
         );
       })}

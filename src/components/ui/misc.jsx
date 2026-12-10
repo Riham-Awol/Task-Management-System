@@ -117,6 +117,11 @@ export function HeroBanner({ eyebrow, title, highlight, description, actions, ch
   );
 }
 
+/** Small raised gradient icon for card titles. */
+export function CardIcon({ icon: Icon }) {
+  return <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-linear-to-br from-primary to-[#a33a5e] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.35)]"><Icon className="size-4" /></span>;
+}
+
 export function PageHeader({ title, description, actions, children }) {
   return (
     <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
