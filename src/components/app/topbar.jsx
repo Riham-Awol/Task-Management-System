@@ -16,13 +16,15 @@ import { useAction } from "./use-action";
 
 export function Topbar({ org, user, orgs, unread, timer, basePath = `/o/${org.slug}`, isClient = false }) {
   return (
-    <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b bg-white/90 px-4 backdrop-blur sm:px-6">
+    <header className="sticky top-0 z-30 px-3 pt-3 sm:px-4 lg:px-5">
+      <div className="flex h-16 items-center gap-3 rounded-3xl bg-white/95 px-4 shadow-[0_1px_3px_rgba(23,43,69,0.06)] backdrop-blur sm:px-5">
       {!isClient && <MobileMenuButton />}
       {!isClient && <GlobalSearch org={org} />}
-      <div className="ml-auto flex items-center gap-1.5">
+      <div className="ml-auto flex shrink-0 items-center gap-1.5">
         {timer && <RunningTimer org={org} timer={timer} />}
         <Notifications org={org} unread={unread} />
         <UserMenu org={org} user={user} orgs={orgs} basePath={basePath} />
+      </div>
       </div>
     </header>
   );
@@ -68,10 +70,10 @@ function GlobalSearch({ org }) {
   }, [q, org.slug]);
   return (
     <>
-      <button onClick={() => setOpen(true)} className="flex h-9 w-full max-w-md items-center gap-2 rounded-md border bg-slate-50 px-3 text-sm text-muted-foreground hover:bg-white">
+      <button onClick={() => setOpen(true)} className="flex h-10 w-full min-w-0 max-w-md items-center gap-2 rounded-full border border-primary/25 bg-white px-4 text-sm text-muted-foreground transition hover:border-primary/50">
         <Search className="size-4" />
         <span className="truncate">Search projects, tasks, clients…</span>
-        <kbd className="ml-auto hidden rounded border bg-white px-1.5 text-[10px] font-medium sm:inline">Ctrl K</kbd>
+        <kbd className="ml-auto hidden rounded-full bg-primary px-2 py-0.5 text-[10px] font-medium text-white sm:inline">Ctrl K</kbd>
       </button>
       <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (!o) setQ(""); }}>
         <DialogContent title="Search" className="max-w-xl">
@@ -111,7 +113,7 @@ function Notifications({ org, unread: initialUnread }) {
   return (
     <Popover onOpenChange={(o) => o && load()}>
       <PopoverTrigger asChild>
-        <button className="relative rounded-md p-2 text-slate-600 hover:bg-muted" aria-label="Notifications">
+        <button className="relative grid size-10 place-items-center rounded-full border border-primary/20 text-primary hover:bg-primary/5" aria-label="Notifications">
           <Bell className="size-5" />
           {unread > 0 && <span className="absolute right-1 top-1 grid min-w-4 place-items-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white">{unread > 99 ? "99+" : unread}</span>}
         </button>
@@ -147,8 +149,12 @@ function UserMenu({ org, user, orgs, basePath }) {
   return (
     <Dropdown>
       <DropdownTrigger asChild>
-        <button className="flex items-center gap-2 rounded-full p-0.5 hover:bg-muted" aria-label="User menu">
-          <Avatar name={user.name} color={user.avatarColor} size={32} />
+        <button className="flex items-center gap-2.5 rounded-full p-0.5 pr-2 hover:bg-muted" aria-label="User menu">
+          <Avatar name={user.name} color={user.avatarColor} size={36} />
+          <span className="hidden min-w-0 text-left md:block">
+            <span className="block max-w-40 truncate text-sm font-semibold text-navy">{user.name}</span>
+            <span className="block max-w-40 truncate text-xs text-muted-foreground">{user.email}</span>
+          </span>
         </button>
       </DropdownTrigger>
       <DropdownContent className="w-64">

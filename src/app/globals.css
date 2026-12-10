@@ -4,19 +4,29 @@
 
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --color-primary: var(--brand, #4f46e5);
+  /* Brand: maroon accent (overridable per organization), navy ink, light gray canvas. */
+  --color-primary: var(--brand, #76243f);
   --color-primary-foreground: #ffffff;
-  --color-sidebar: #0f172a;
-  --color-sidebar-hover: #1e293b;
-  --color-sidebar-active: #1e1b4b;
-  --color-border: #e2e8f0;
-  --color-muted: #f1f5f9;
-  --color-muted-foreground: #64748b;
-  --color-background: #f8fafc;
-  --color-foreground: #0f172a;
+  --color-navy: #172b45;
+  --color-navy-soft: #2b4466;
+  --color-sidebar: #ffffff;
+  --color-border: #e3e7ee;
+  --color-muted: #f1f3f6;
+  --color-muted-foreground: #5f6b7d;
+  --color-background: #f1f3f6;
+  --color-foreground: #172b45;
   --color-card: #ffffff;
   --color-destructive: #dc2626;
-  --radius-lg: 0.625rem;
+  --color-slate-900: #172b45;
+  --color-slate-800: #22385a;
+  /* Legacy indigo accents follow the brand color. */
+  --color-indigo-50: color-mix(in oklab, var(--color-primary) 7%, white);
+  --color-indigo-200: color-mix(in oklab, var(--color-primary) 25%, white);
+  --color-indigo-300: color-mix(in oklab, var(--color-primary) 40%, white);
+  --color-indigo-500: var(--color-primary);
+  --color-indigo-700: color-mix(in oklab, var(--color-primary) 90%, black);
+  --color-indigo-800: color-mix(in oklab, var(--color-primary) 75%, black);
+  --radius-lg: 0.875rem;
 }
 
 @layer base {
@@ -42,6 +52,9 @@
   .prose-sm p { margin: 0.25rem 0; }
   .scrollbar-thin::-webkit-scrollbar { width: 8px; height: 8px; }
   .scrollbar-thin::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+  /* Scrollable without a visible scrollbar (wheel, touch and keyboard still work). */
+  .no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
 }
 
 @keyframes shimmer {

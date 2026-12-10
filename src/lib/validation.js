@@ -30,7 +30,7 @@ export const optNumber = (min = 0, max = 1e6) =>
 export const int = (min = 0, max = 1e6) => z.preprocess((v) => (v === "" || v === undefined ? undefined : Number(v)), z.number().int().min(min).max(max));
 export const bool = z.preprocess((v) => v === true || v === "true" || v === "on" || v === 1 || v === "1", z.boolean());
 export const currency = z.string().trim().toUpperCase().regex(/^[A-Z]{3}$/, "Use a 3-letter currency code");
-export const color = z.string().regex(/^#[0-9a-fA-F]{6}$/, "Use a hex color like #4f46e5");
+export const color = z.string().regex(/^#[0-9a-fA-F]{6}$/, "Use a hex color like #76243f");
 export const email = z.string().trim().toLowerCase().email("Enter a valid email").max(200);
 export const tags = z.preprocess(
   (v) => (Array.isArray(v) ? v : String(v || "").split(",")).map((s) => String(s).trim()).filter(Boolean),

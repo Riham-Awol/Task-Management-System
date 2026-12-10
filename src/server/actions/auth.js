@@ -2,6 +2,7 @@
 import { headers, cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
+import { isHttps } from "@/lib/url";
 import { createSession, destroySession, getCurrentUser, clientIp, SESSION_COOKIE } from "@/lib/auth/session";
 import { sha256 } from "@/lib/auth/crypto";
 import { toActionError } from "@/lib/action";
@@ -66,7 +67,7 @@ export async function loginAction(_slug, input) {
     if (user.mfaEnabledAt) {
       // No session yet: the second factor is checked by mfaLoginAction.
       const token = await auth.issueMfaChallenge(user.id);
-      (await cookies()).set(MFA_COOKIE, token, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production" && (process.env.APP_URL || "").startsWith("https"), path: "/", maxAge: 300 });
+      (await cookies()).set(MFA_COOKIE, token, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production" && isHttps(), path: "/", maxAge: 300 });
       return { mfa: true, next, inviteToken: input?.inviteToken || null };
     }
     await createSession(user.id);

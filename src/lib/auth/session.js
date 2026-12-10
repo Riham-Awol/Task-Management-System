@@ -4,6 +4,7 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { randomToken, sha256 } from "./crypto";
+import { isHttps } from "@/lib/url";
 
 export const SESSION_COOKIE = "tf_session";
 const SESSION_DAYS = 30;
@@ -26,7 +27,7 @@ export async function createSession(userId) {
   jar.set(SESSION_COOKIE, token, {
     httpOnly: true,
     sameSite: "lax",
-    secure: process.env.NODE_ENV === "production" && (process.env.APP_URL || "").startsWith("https"),
+    secure: process.env.NODE_ENV === "production" && isHttps(),
     path: "/",
     expires: expiresAt,
   });

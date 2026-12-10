@@ -147,12 +147,12 @@ Compose starts PostgreSQL, the app (it applies migrations on start) and a jobs r
    |---|---|
    | `DATABASE_URL` | pooled connection string (Neon: add `?sslmode=require`; Supabase pooler: add `?pgbouncer=true`) |
    | `DIRECT_URL` | direct connection string, used by migrations. Optional: if unset, the build uses `DATABASE_URL_UNPOOLED`, `POSTGRES_URL_NON_POOLING` or `DATABASE_URL`, which the Neon integration creates |
-   | `APP_URL` | your site URL, e.g. `https://taskflow.example.vercel.app` |
+   | `APP_URL` | your site URL, e.g. `https://taskflow.example.vercel.app`. Optional on Vercel: if unset, invitation and email links use the project's production domain |
    | `ENCRYPTION_KEY` | output of `openssl rand -base64 32`; keep it stable, or two-factor secrets become unreadable |
    | `CRON_SECRET` | a long random string; Vercel Cron sends it automatically |
    | `STORAGE_DRIVER` | `supabase` |
    | `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `SUPABASE_BUCKET` | from the Supabase project settings (the service key stays server-side) |
-   | `EMAIL_PROVIDER`, `SMTP_*` | optional; email stays off without them |
+   | `EMAIL_PROVIDER`, `SMTP_*`, `EMAIL_FROM` | optional. Without them no email is sent; the admin copies the invitation link instead. To send invitations by email set `EMAIL_PROVIDER=smtp` and the SMTP details of any provider (e.g. Resend, Brevo, or Gmail with an app password) |
 
 5. Deploy. Open the site and register: the first account creates the organization.
 6. Optional demo data: run `npm run db:seed` once from your machine with `DATABASE_URL` and `DIRECT_URL` pointing at the hosted database. The demo organization is labelled as demo in the app.

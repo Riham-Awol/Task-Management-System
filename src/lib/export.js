@@ -50,7 +50,7 @@ function pdfBuffer(build, opts = {}) {
 
 const fmtNum = (v) => (typeof v === "number" ? v.toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 }) : v ?? "");
 
-export function reportToPDF(report, { color = "#4f46e5" } = {}) {
+export function reportToPDF(report, { color = "#76243f" } = {}) {
   return pdfBuffer(
     (doc) => {
       const W = doc.page.width - 80;
@@ -101,7 +101,7 @@ export function invoiceToPDF({ invoice, org, client, project, paid }) {
   const money = (v) => `${Number(v).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${invoice.currency}`;
   const d = (x) => new Date(x).toISOString().slice(0, 10);
   return pdfBuffer((doc) => {
-    const color = org.primaryColor || "#4f46e5";
+    const color = org.primaryColor || "#76243f";
     doc.rect(0, 0, doc.page.width, 6).fill(color);
     doc.fillColor("#0f172a").font("Helvetica-Bold").fontSize(20).text(org.name, 40, 40);
     doc.font("Helvetica").fontSize(9).fillColor("#475569");

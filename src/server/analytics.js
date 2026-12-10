@@ -132,6 +132,7 @@ export async function dashboardData(ctx, { from, to, projectId } = {}) {
       activeProjects: projects.filter((p) => ACTIVE_PROJECT_STATUSES.includes(p.status)).length,
       completedProjects: projects.filter((p) => ["COMPLETED", "DELIVERED"].includes(p.status)).length,
       totalTasks: tasks.length,
+      openTasks: tasks.filter((t) => !["DONE", "CANCELLED"].includes(t.status.category)).length,
       completedTasks: from || to ? done.filter((t) => inRange(t.completedAt)).length : done.length,
       overdueTasks: overdue.length,
       upcomingMilestones: upcomingMilestones.length,

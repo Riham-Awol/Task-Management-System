@@ -1,10 +1,11 @@
 import Link from "next/link";
-import { FolderKanban, CheckCircle2, AlertTriangle, Flag, ListChecks, Clock } from "lucide-react";
+import { FolderKanban, CheckCircle2, AlertTriangle, Flag, Plus } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
 import { pageCtx, dateParam, str, projectOptions } from "@/lib/page";
 import { dashboardData } from "@/server/analytics";
 import { DASHBOARD_WIDGETS, PROJECT_STATUSES } from "@/lib/constants";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { Stat, PageHeader, Progress, EmptyState } from "@/components/ui/misc";
+import { Stat, HeroStat, PageHeader, Progress, EmptyState } from "@/components/ui/misc";
 import { FilterBar } from "@/components/app/filters";
 import { HealthBadge, TaskStatusBadge, MilestoneBadge } from "@/components/app/badges";
 import { ColumnChart, BarList, TrendChart } from "@/components/charts/charts";
@@ -29,18 +30,27 @@ export default async function DashboardPage({ params, searchParams }) {
 
   return (
     <div className="space-y-6">
-      <PageHeader title={`Welcome back, ${ctx.user.name.split(" ")[0]}`} description={`${ctx.org.name} · ${ctx.role.name}`} actions={<WidgetPicker orgSlug={ctx.org.slug} enabled={[...enabled]} widgets={DASHBOARD_WIDGETS} />} />
+      <PageHeader title="Dashboard" description={`Welcome back, ${ctx.user.name.split(" ")[0]} · plan, prioritize and deliver with ${ctx.org.name}.`} actions={<>
+        {ctx.perms.has("project.create") && <Link href={`${base}/projects/new`} className={buttonVariants()}><Plus /> New project</Link>}
+        <WidgetPicker orgSlug={ctx.org.slug} enabled={[...enabled]} widgets={DASHBOARD_WIDGETS} />
+      </>} />
       <FilterBar filters={[{ name: "project", label: "Project", options: projects }, { name: "from", label: "From", type: "date" }, { name: "to", label: "To", type: "date" }]} />
 
       {show("kpis") && (
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-          <Stat label="Active projects" value={d.kpis.activeProjects} icon={FolderKanban} href={`${base}/projects`} />
-          <Stat label="Completed projects" value={d.kpis.completedProjects} icon={CheckCircle2} />
-          <Stat label="Tasks completed" value={`${d.kpis.completedTasks}`} hint={`of ${d.kpis.totalTasks} total`} icon={ListChecks} href={`${base}/tasks`} />
-          <Stat label="Overdue tasks" value={d.kpis.overdueTasks} tone={d.kpis.overdueTasks ? "red" : undefined} icon={Clock} href={`${base}/tasks?due=overdue`} />
-          <Stat label="Milestones (30 days)" value={d.kpis.upcomingMilestones} icon={Flag} href={`${base}/milestones`} />
-          <Stat label="Projects needing attention" value={d.kpis.atRisk} tone={d.kpis.atRisk ? "amber" : undefined} icon={AlertTriangle} href={ctx.perms.has("executive.view") ? `${base}/executive` : `${base}/projects`} />
-        </div>
+        <>
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+            <HeroStat shade={0} label="Total tasks" value={d.kpis.totalTasks} hint="In projects you can see" href={`${base}/tasks`} />
+            <HeroStat shade={1} label="Completed" value={d.kpis.completedTasks} hint={from || to ? "Completed in the selected period" : `of ${d.kpis.totalTasks} tasks`} />
+            <HeroStat shade={2} label="Open" value={d.kpis.openTasks} hint="Not done or cancelled" href={`${base}/tasks?view=list`} />
+            <HeroStat shade={3} label="Overdue" value={d.kpis.overdueTasks} hint={d.kpis.overdueTasks ? "Past their due date" : "Nothing overdue"} href={`${base}/tasks?due=overdue`} />
+          </div>
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+            <Stat label="Active projects" value={d.kpis.activeProjects} icon={FolderKanban} href={`${base}/projects`} />
+            <Stat label="Completed projects" value={d.kpis.completedProjects} icon={CheckCircle2} />
+            <Stat label="Milestones (30 days)" value={d.kpis.upcomingMilestones} icon={Flag} href={`${base}/milestones`} />
+            <Stat label="Projects needing attention" value={d.kpis.atRisk} tone={d.kpis.atRisk ? "amber" : undefined} icon={AlertTriangle} href={ctx.perms.has("executive.view") ? `${base}/executive` : `${base}/projects`} />
+          </div>
+        </>
       )}
 
       {f && show("kpis") && (

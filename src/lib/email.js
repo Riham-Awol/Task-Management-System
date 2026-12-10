@@ -42,6 +42,4 @@ export async function sendEmail({ to, subject, text, attachments }) {
   }
 }
 
-export function appUrl(path = "") {
-  return `${(process.env.APP_URL || "http://localhost:3000").replace(/\/$/, "")}${path}`;
-}
+export { appUrl, baseUrl } from "@/lib/url";
