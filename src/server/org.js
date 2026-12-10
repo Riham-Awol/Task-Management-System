@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import { brandedEmail } from "@/lib/email-template";
 import { AppError, ForbiddenError, NotFoundError } from "@/lib/errors";
 import { requirePerm } from "@/lib/context";
 import { writeAudit, diff } from "@/lib/audit";
@@ -63,7 +64,15 @@ export async function inviteMember(ctx, { email, roleId, clientId }) {
     data: { orgId: ctx.orgId, email, roleId, clientId: role.isClient ? clientId : null, tokenHash: sha256(token), invitedById: ctx.userId, expiresAt: new Date(Date.now() + 7 * 86400000) },
   });
   const link = appUrl(`/invite/${token}`);
-  await sendEmail({ to: email, subject: `You're invited to ${ctx.org.name} on TaskFlow`, text: `${ctx.user.name} invited you to join ${ctx.org.name} as ${role.name}.\n\nAccept the invitation:\n${link}\n\nThis link expires in 7 days.` });
+  const mail = brandedEmail({
+    heading: `Join ${ctx.org.name} on TaskFlow`,
+    preheader: `${ctx.user.name} invited you to join ${ctx.org.name}.`,
+    paragraphs: [`${ctx.user.name} invited you to join ${ctx.org.name} on TaskFlow.`],
+    details: [{ label: "Organization", value: ctx.org.name }, { label: "Role", value: role.name + (role.isClient ? " (client portal)" : "") }, { label: "Invited email", value: email }],
+    action: { label: "Accept invitation", url: link },
+    footnote: "This invitation expires in 7 days. If you weren't expecting it, you can ignore this email.",
+  });
+  await sendEmail({ to: email, subject: `You're invited to ${ctx.org.name} on TaskFlow`, ...mail });
   await writeAudit(prisma, { orgId: ctx.orgId, actorId: ctx.userId, action: "member.invite", entityType: "Invitation", entityId: inv.id, summary: `Invited ${email} as ${role.name}`, ip: ctx.ip });
   return { id: inv.id, link };
 }

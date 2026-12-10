@@ -1,10 +1,11 @@
 import { z } from "zod";
+import { brandedEmail } from "@/lib/email-template";
 import { prisma } from "@/lib/db";
 import { AppError, NotFoundError, ForbiddenError } from "@/lib/errors";
 import { hasPerm, loadOrgContext } from "@/lib/context";
 import { writeAudit } from "@/lib/audit";
 import { notify } from "@/lib/notify";
-import { sendEmail, emailEnabled } from "@/lib/email";
+import { sendEmail, emailEnabled, appUrl } from "@/lib/email";
 import { putObject, newStorageKey } from "@/lib/storage";
 import { reportToCSV, reportToPDF, reportToXLSX } from "@/lib/export";
 import { REPORTS, generateReport, availableReports } from "@/server/reports";
@@ -102,7 +103,16 @@ export async function deliverSchedule(schedule, now = new Date()) {
       const run = await prisma.reportRun.create({ data: { ...base, status: "DELIVERED", fileKey: key, fileName, mimeType: MIME[schedule.format], size: buf.length } });
       const link = `/api/report-runs/${run.id}`;
       await notify(prisma, { orgId: org.id, userIds: [userId], type: "REPORT", title: `Scheduled report ready: ${schedule.name}`, body: data.title, link });
-      if (emailEnabled()) await sendEmail({ to: ctx.user.email, subject: `[TaskFlow] ${schedule.name}`, text: `${data.title}\n${data.subtitle || ""}\n\nThe report is attached.`, attachments: [{ filename: fileName, content: buf, contentType: MIME[schedule.format] }] });
+      if (emailEnabled()) {
+        const mail = brandedEmail({
+          heading: data.title,
+          preheader: `Your scheduled report "${schedule.name}" is ready.`,
+          paragraphs: [data.subtitle, `Your scheduled report "${schedule.name}" is attached as ${fileName}.`],
+          details: [{ label: "Organization", value: org.name }, { label: "Format", value: String(schedule.format).toUpperCase() }],
+          action: { label: "Open in TaskFlow", url: appUrl(link) },
+        });
+        await sendEmail({ to: ctx.user.email, subject: `[TaskFlow] ${schedule.name}`, ...mail, attachments: [{ filename: fileName, content: buf, contentType: MIME[schedule.format] }] });
+      }
       results.push(run);
     } catch (e) {
       results.push(await prisma.reportRun.create({ data: { ...base, status: "FAILED", error: String(e.message).slice(0, 300) } }));

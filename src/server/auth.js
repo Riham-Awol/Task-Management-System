@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import { brandedEmail } from "@/lib/email-template";
 import { AppError } from "@/lib/errors";
 import { hashPassword, verifyPassword, dummyVerify, randomToken, sha256 } from "@/lib/auth/crypto";
 import { sendEmail, appUrl } from "@/lib/email";
@@ -62,7 +63,15 @@ export async function completeMfaChallenge(id) {
 
 export async function sendVerificationEmail(user) {
   const token = await issueToken(user.id, "EMAIL_VERIFY", 48);
-  await sendEmail({ to: user.email, subject: "Verify your TaskFlow email", text: `Hi ${user.name},\n\nConfirm your email address:\n${appUrl(`/verify-email?token=${token}`)}\n\nThis link expires in 48 hours.` });
+  const mail = brandedEmail({
+    greeting: `Hi ${user.name},`,
+    heading: "Confirm your email address",
+    preheader: "One click to verify your TaskFlow account.",
+    paragraphs: [`Please confirm that ${user.email} is your email address.`],
+    action: { label: "Verify email", url: appUrl(`/verify-email?token=${token}`) },
+    footnote: "This link expires in 48 hours. If you didn't create a TaskFlow account, you can ignore this email.",
+  });
+  await sendEmail({ to: user.email, subject: "Verify your TaskFlow email", ...mail });
   return token;
 }
 
@@ -77,7 +86,15 @@ export async function requestPasswordReset(email) {
   // Same response whether or not the account exists (no enumeration).
   if (!user || user.disabledAt) return null;
   const token = await issueToken(user.id, "PASSWORD_RESET", 1);
-  await sendEmail({ to: user.email, subject: "Reset your TaskFlow password", text: `Hi ${user.name},\n\nReset your password:\n${appUrl(`/reset-password?token=${token}`)}\n\nThis link expires in 1 hour. If you did not request it, ignore this email.` });
+  const mail = brandedEmail({
+    greeting: `Hi ${user.name},`,
+    heading: "Reset your password",
+    preheader: "Use this link to choose a new TaskFlow password.",
+    paragraphs: ["We received a request to reset the password for your TaskFlow account. Choose a new one with the button below."],
+    action: { label: "Choose a new password", url: appUrl(`/reset-password?token=${token}`) },
+    footnote: "This link works once and expires in 1 hour. Saving a new password signs you out on every device. If you didn't ask for this, ignore this email; your password stays the same.",
+  });
+  await sendEmail({ to: user.email, subject: "Reset your TaskFlow password", ...mail });
   return token;
 }
 

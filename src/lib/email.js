@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import { emailLogoAttachment } from "@/lib/email-template";
 
 /**
  * Optional email delivery. Disabled by default (EMAIL_PROVIDER unset or "none"):
@@ -22,7 +23,8 @@ async function getTransport() {
   return transporter;
 }
 
-export async function sendEmail({ to, subject, text, attachments }) {
+/** Send an email. Pass html (from brandedEmail) to get the logo attached inline; text is always sent too. */
+export async function sendEmail({ to, subject, text, html, attachments }) {
   if (!emailEnabled()) {
     if (process.env.NODE_ENV !== "production") {
       console.info(`\n[email:disabled] To: ${to}\nSubject: ${subject}\n${text}\n`);
@@ -32,7 +34,8 @@ export async function sendEmail({ to, subject, text, attachments }) {
   }
   try {
     const t = await getTransport();
-    await t.sendMail({ from: process.env.EMAIL_FROM || "TaskFlow <no-reply@localhost>", to, subject, text, ...(attachments?.length ? { attachments } : {}) });
+    const all = [...(html ? [emailLogoAttachment()] : []), ...(attachments || [])];
+    await t.sendMail({ from: process.env.EMAIL_FROM || "TaskFlow <no-reply@localhost>", to, subject, text, ...(html ? { html } : {}), ...(all.length ? { attachments: all } : {}) });
     await prisma.emailLog.create({ data: { to, subject, status: "SENT" } }).catch(() => {});
     return { sent: true };
   } catch (e) {
