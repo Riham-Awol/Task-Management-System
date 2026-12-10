@@ -28,3 +28,4 @@ describe("client rating summary", () => {
     expect(editableUntil("2026-12-01T00:00:00Z").toISOString()).toBe("2026-12-31T00:00:00.000Z");
   });
 });
+

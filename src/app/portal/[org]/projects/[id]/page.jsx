@@ -13,6 +13,8 @@ import { fmtDate, serialize } from "@/lib/utils";
 import { StatusUpdateCard } from "@/components/projects/status-updates";
 import { FeedbackCard } from "../../feedback";
 import { myFeedback } from "@/server/client-feedback";
+import { listClientRequests } from "@/server/client-requests";
+import { PortalRequests } from "@/components/projects/client-requests";
 
 const DEL_TONE = { PENDING: "slate", SUBMITTED: "amber", APPROVED: "green", REJECTED: "red" };
 const DEL_LABEL = { PENDING: "In progress", SUBMITTED: "Awaiting your review", APPROVED: "Approved", REJECTED: "Changes requested" };
@@ -23,7 +25,7 @@ export default async function PortalProject({ params }) {
   let data;
   try { data = await portalProject(ctx, id); } catch (e) { if (e instanceof NotFoundError) notFound(); throw e; }
   const { project, progress, milestones, deliverables, documents, messages, updates } = data;
-  const mine = await myFeedback(ctx, id);
+  const [mine, requests] = await Promise.all([myFeedback(ctx, id), listClientRequests(ctx, id)]);
   const slug = ctx.org.slug;
   return (
     <div className="space-y-6">
@@ -43,6 +45,11 @@ export default async function PortalProject({ params }) {
           <CardContent><ol className="space-y-3">{serialize(updates).map((u, i) => <li key={u.id}><StatusUpdateCard u={u} compact={i > 0} /></li>)}</ol></CardContent>
         </Card>
       )}
+
+      <Card>
+        <CardHeader><CardTitle>Your requests</CardTitle><CardDescription>Ask for a change, ask a question or report a problem. The team replies here.</CardDescription></CardHeader>
+        <CardContent><PortalRequests requests={serialize(requests)} orgSlug={slug} projectId={project.id} /></CardContent>
+      </Card>
 
       <Card>
         <CardHeader><CardTitle>How are we doing?</CardTitle><CardDescription>Rate this project so far. It helps the team know what to keep doing and what to change.</CardDescription></CardHeader>

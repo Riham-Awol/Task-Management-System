@@ -299,6 +299,9 @@ model User {
   calendarFeeds      CalendarFeed[]
   savedViews         SavedView[]
   clientFeedback     ClientFeedback[]      @relation("ClientFeedbackAuthor")
+  clientRequests     ClientRequest[]       @relation("ClientRequestAuthor")
+  retroItems         RetroItem[]
+  retroVotes         RetroVote[]
 
   @@index([email])
 }
@@ -368,46 +371,49 @@ model Organization {
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
 
-  roles             Role[]
-  memberships       Membership[]
-  invitations       Invitation[]
-  departments       Department[]
-  clients           Client[]
-  projects          Project[]
-  projectTemplates  ProjectTemplate[]
-  taskStatuses      TaskStatus[]
-  tasks             Task[]
-  milestones        Milestone[]
-  invoices          Invoice[]
-  paymentSchedules  PaymentSchedule[]
-  payments          Payment[]
-  expenses          Expense[]
-  expenseCategories ExpenseCategory[]
-  exchangeRates     ExchangeRate[]
-  timeEntries       TimeEntry[]
-  attachments       Attachment[]
-  comments          Comment[]
-  notifications     Notification[]
-  auditLogs         AuditLog[]
-  bugs              Bug[]
-  testCases         TestCase[]
-  backlogItems      BacklogItem[]
-  changeRequests    ChangeRequest[]
-  releases          Release[]
-  deployments       Deployment[]
-  risks             Risk[]
-  announcements     Announcement[]
-  meetings          Meeting[]
-  decisions         Decision[]
+  roles              Role[]
+  memberships        Membership[]
+  invitations        Invitation[]
+  departments        Department[]
+  clients            Client[]
+  projects           Project[]
+  projectTemplates   ProjectTemplate[]
+  taskStatuses       TaskStatus[]
+  tasks              Task[]
+  milestones         Milestone[]
+  invoices           Invoice[]
+  paymentSchedules   PaymentSchedule[]
+  payments           Payment[]
+  expenses           Expense[]
+  expenseCategories  ExpenseCategory[]
+  exchangeRates      ExchangeRate[]
+  timeEntries        TimeEntry[]
+  attachments        Attachment[]
+  comments           Comment[]
+  notifications      Notification[]
+  auditLogs          AuditLog[]
+  bugs               Bug[]
+  testCases          TestCase[]
+  backlogItems       BacklogItem[]
+  changeRequests     ChangeRequest[]
+  releases           Release[]
+  deployments        Deployment[]
+  risks              Risk[]
+  announcements      Announcement[]
+  meetings           Meeting[]
+  decisions          Decision[]
   // CostIQ
-  customFields      CustomFieldDefinition[]
-  budgetAlerts      BudgetAlert[]
-  scheduledReports  ScheduledReport[]
-  statusUpdates     ProjectStatusUpdate[]
-  timeOff           TimeOff[]
-  calendarFeeds     CalendarFeed[]
-  savedViews        SavedView[]
-  clientFeedback    ClientFeedback[]
+  customFields       CustomFieldDefinition[]
+  budgetAlerts       BudgetAlert[]
+  scheduledReports   ScheduledReport[]
+  statusUpdates      ProjectStatusUpdate[]
+  timeOff            TimeOff[]
+  calendarFeeds      CalendarFeed[]
+  savedViews         SavedView[]
+  clientFeedback     ClientFeedback[]
+  clientRequests     ClientRequest[]
+  checklistTemplates ChecklistTemplate[]
+  retroItems         RetroItem[]
 }
 
 model Role {
@@ -564,6 +570,8 @@ model Project {
   risks          Risk[]
   statusUpdates  ProjectStatusUpdate[]
   clientFeedback ClientFeedback[]
+  clientRequests ClientRequest[]
+  retroItems     RetroItem[]
   announcements  Announcement[]
   meetings       Meeting[]
   decisions      Decision[]
@@ -1504,4 +1512,91 @@ model ClientFeedback {
   author    User         @relation("ClientFeedbackAuthor", fields: [authorId], references: [id], onDelete: Cascade)
 
   @@index([projectId, createdAt])
+}
+
+enum ClientRequestKind {
+  CHANGE
+  QUESTION
+  ISSUE
+}
+
+enum ClientRequestStatus {
+  OPEN
+  IN_PROGRESS
+  DONE
+  DECLINED
+}
+
+/// Something a client asks for from the portal: a change, a question or a problem report.
+/// The team replies, and may turn it into a task or a change request (linked here).
+model ClientRequest {
+  id              String              @id @default(cuid())
+  orgId           String
+  projectId       String
+  authorId        String
+  kind            ClientRequestKind
+  title           String
+  description     String?
+  status          ClientRequestStatus @default(OPEN)
+  reply           String?
+  repliedById     String?
+  repliedAt       DateTime?
+  taskId          String?
+  changeRequestId String?
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+  org             Organization        @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  project         Project             @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  author          User                @relation("ClientRequestAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, status])
+  @@index([taskId])
+}
+
+/// A reusable checklist (e.g. "Release checklist") that can be added to any task.
+model ChecklistTemplate {
+  id          String       @id @default(cuid())
+  orgId       String
+  name        String
+  items       String[]
+  createdById String
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  org         Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  @@index([orgId])
+}
+
+enum RetroColumn {
+  WENT_WELL
+  IMPROVE
+  IDEA
+}
+
+/// A retrospective card on a project. Votes are on cards, never on people.
+model RetroItem {
+  id        String       @id @default(cuid())
+  orgId     String
+  projectId String
+  authorId  String
+  column    RetroColumn
+  text      String
+  taskId    String?
+  createdAt DateTime     @default(now())
+  org       Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  project   Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  author    User         @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  votes     RetroVote[]
+
+  @@index([projectId])
+}
+
+model RetroVote {
+  itemId    String
+  userId    String
+  createdAt DateTime  @default(now())
+  item      RetroItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([itemId, userId])
 }

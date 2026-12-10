@@ -30,6 +30,9 @@ const timeOff = await import("@/server/time-off");
 const views = await import("@/server/saved-views");
 const ho = await import("@/server/handover");
 const fb = await import("@/server/client-feedback");
+const creq = await import("@/server/client-requests");
+const ckl = await import("@/server/checklist-templates");
+const retro = await import("@/server/retros");
 const { runJobs } = await import("@/server/jobs");
 
 const PASSWORD = process.env.SEED_PASSWORD || "Demo@12345";
@@ -423,6 +426,38 @@ await saveView(D1, { name: "My week", query: "scope=my&due=week" });
   await prisma.clientFeedback.update({ where: { id: first.id }, data: { createdAt: at(-42, 11), updatedAt: at(-42, 11) } });
   const second = await rate(C, { projectId: p1.id, rating: 5, comment: "The pilot went smoothly and the drivers like the app. Thanks for the quick fixes." });
   await prisma.clientFeedback.update({ where: { id: second.id }, data: { createdAt: at(-2, 10), updatedAt: at(-2, 10) } });
+}
+
+// ───────────────────────── Client requests (portal) ─────────────────────────
+{
+  const C = await ctxOf(clientU, nw);
+  const raise = call(v.clientRequestSchema, creq.submitClientRequest);
+  const r1 = await raise(C, { projectId: p1.id, kind: "CHANGE", title: "Show fuel cost per trip in the driver summary", description: "Our finance team wants fuel cost next to each trip, in birr, so they can check claims without the spreadsheet." });
+  const r2 = await raise(C, { projectId: p1.id, kind: "QUESTION", title: "Can drivers use the app offline in Afar region?", description: "Several routes have no coverage for 2–3 hours." });
+  await raise(C, { projectId: p1.id, kind: "ISSUE", title: "Delivery photo upload is slow on 3G", description: "Drivers on the Adama route wait about a minute for each photo." });
+  await call(v.clientRequestReplySchema, creq.replyToRequest)(H, { requestId: r2.id, status: "DONE", reply: "Yes. Trips, stops and confirmations are stored on the phone and sync when coverage returns. Photos sync last to save data." });
+  await creq.requestToChange(H, r1.id);
+}
+
+// ───────────────────────── Checklist templates ─────────────────────────
+{
+  const saveTpl = call(v.checklistTemplateSchema, ckl.saveChecklistTemplate);
+  await saveTpl(L, { name: "Release checklist", items: "Changelog updated\nVersion number bumped\nAll release tasks closed\nSmoke test on staging\nBackup taken before deploy\nDeploy to production\nClient notified" });
+  await saveTpl(H, { name: "Client hand-off", items: "Admin credentials handed over securely\nUser guide shared\nTraining session held\nSupport contacts agreed\nFinal invoice issued" });
+  await saveTpl(L, { name: "Bug fix done", items: "Reproduced before the fix\nTest added\nVerified on staging\nRelease notes mention the fix" });
+}
+
+// ───────────────────────── Retrospective (Sunbird, delivered) ─────────────────────────
+// Cards from the project's own team (Marcus, Samuel, Ruth); votes are on cards, never on people.
+{
+  const add = call(v.retroItemSchema, retro.addRetroItem);
+  const a = await add(M, { projectId: p4.id, column: "WENT_WELL", text: "Weekly demos meant no surprises at hand-over." });
+  await add(D2, { projectId: p4.id, column: "WENT_WELL", text: "Reusing the chart components saved about a week." });
+  const c1 = await add(D2, { projectId: p4.id, column: "IMPROVE", text: "Test data for the dashboards took too long to prepare by hand." });
+  const c2 = await add(D3, { projectId: p4.id, column: "IMPROVE", text: "Design reviews started late; plan them per milestone." });
+  const d = await add(D3, { projectId: p4.id, column: "IDEA", text: "Agree the KPI definitions with the client before design starts." });
+  for (const [ctx, item] of [[M, c1], [D3, c1], [M, c2], [D2, a], [D3, a], [M, d], [D2, d]]) await retro.toggleRetroVote(ctx, item.id);
+  await retro.retroItemToTask(M, c1.id);
 }
 
 // ───────────────────────── Communication ─────────────────────────

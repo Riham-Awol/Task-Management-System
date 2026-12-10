@@ -7,6 +7,7 @@ import { ProjectStatusBadge, PriorityBadge } from "@/components/app/badges";
 import { Badge } from "@/components/ui/badge";
 import { TabNav } from "@/components/app/filters";
 import { PROJECT_TYPES } from "@/lib/constants";
+import { openRequestCount } from "@/server/client-requests";
 
 export async function generateMetadata({ params }) {
   const { id } = await params;
@@ -20,6 +21,7 @@ export default async function ProjectLayout({ children, params }) {
   const ctx = await pageCtx(params);
   const p = await loadProject(ctx, id);
   const base = `/o/${ctx.org.slug}/projects/${p.id}`;
+  const openRequests = p.clientId ? await openRequestCount(ctx, p.id) : 0;
   const tabs = [
     { href: base, label: "Overview" },
     { href: `${base}/updates`, label: "Updates" },
@@ -32,6 +34,8 @@ export default async function ProjectLayout({ children, params }) {
     { href: `${base}/qa`, label: "QA" },
     { href: `${base}/risks`, label: "Risks" },
     { href: `${base}/changes`, label: "Change requests" },
+    p.clientId && { href: `${base}/requests`, label: "Client requests", count: openRequests },
+    { href: `${base}/retro`, label: "Retro" },
     { href: `${base}/activity`, label: "Activity" },
     canEditProject(ctx, p) && { href: `${base}/settings`, label: "Settings" },
   ].filter(Boolean);

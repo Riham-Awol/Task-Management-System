@@ -313,3 +313,13 @@ export const reportFilterSchema = z.object({ from: optDate, to: optDate, project
 export const savedViewSchema = z.object({ id: optId, name: str(60), query: z.string().max(2000).default(""), shared: bool.default(false) });
 export const handoverSchema = z.object({ timeOffId: id, toUserId: id, taskIds: ids.refine((a) => a.length > 0, "Choose at least one task"), note: optStr(1000) });
 export const clientFeedbackSchema = z.object({ projectId: id, rating: z.coerce.number().int().min(1, "Choose a rating").max(5), comment: optStr(2000) });
+export const clientRequestSchema = z.object({ projectId: id, kind: z.enum(["CHANGE", "QUESTION", "ISSUE"]), title: str(200), description: optStr(5000) });
+export const clientRequestReplySchema = z.object({ requestId: id, status: z.enum(["OPEN", "IN_PROGRESS", "DONE", "DECLINED"]), reply: optStr(5000) });
+export const checklistTemplateSchema = z.object({
+  id: optId,
+  name: str(100),
+  // One item per line in the form; blank lines are ignored.
+  items: z.preprocess((v) => (typeof v === "string" ? v.split("\n") : v), z.array(z.string().trim().max(300, "Each item can be at most 300 characters")).transform((a) => a.filter(Boolean))).refine((a) => a.length > 0 && a.length <= 50, "Add between 1 and 50 items"),
+});
+export const applyChecklistSchema = z.object({ taskId: id, templateId: id });
+export const retroItemSchema = z.object({ projectId: id, column: z.enum(["WENT_WELL", "IMPROVE", "IDEA"]), text: str(500) });

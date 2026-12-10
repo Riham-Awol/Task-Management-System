@@ -10,6 +10,9 @@ import * as cal from "@/server/calendar-feed";
 import * as views from "@/server/saved-views";
 import * as ho from "@/server/handover";
 import * as fb from "@/server/client-feedback";
+import * as cr from "@/server/client-requests";
+import * as cl from "@/server/checklist-templates";
+import * as retro from "@/server/retros";
 
 export const saveBugAction = orgAction(v.bugSchema, (ctx, d) => qa.saveBug(ctx, d).then((b) => ({ id: b.id })));
 export const changeBugStatusAction = orgAction(v.bugStatusSchema, (ctx, d) => qa.changeBugStatus(ctx, d));
@@ -41,3 +44,15 @@ export const saveViewAction = orgAction(v.savedViewSchema, (ctx, d) => views.sav
 export const deleteViewAction = orgAction(v.id, (ctx, id) => views.deleteView(ctx, id));
 export const handOverAction = orgAction(v.handoverSchema, (ctx, d) => ho.handOver(ctx, d));
 export const submitFeedbackAction = orgAction(v.clientFeedbackSchema, (ctx, d) => fb.submitFeedback(ctx, d), { allowClient: true });
+
+export const submitClientRequestAction = orgAction(v.clientRequestSchema, (ctx, d) => cr.submitClientRequest(ctx, d).then(() => null), { allowClient: true });
+export const replyClientRequestAction = orgAction(v.clientRequestReplySchema, (ctx, d) => cr.replyToRequest(ctx, d).then(() => null));
+export const clientRequestToTaskAction = orgAction(v.id, (ctx, id) => cr.requestToTask(ctx, id));
+export const clientRequestToChangeAction = orgAction(v.id, (ctx, id) => cr.requestToChange(ctx, id));
+export const saveChecklistTemplateAction = orgAction(v.checklistTemplateSchema, (ctx, d) => cl.saveChecklistTemplate(ctx, d).then(() => null));
+export const deleteChecklistTemplateAction = orgAction(v.id, (ctx, id) => cl.deleteChecklistTemplate(ctx, id));
+export const applyChecklistTemplateAction = orgAction(v.applyChecklistSchema, (ctx, d) => cl.applyChecklistTemplate(ctx, d));
+export const addRetroItemAction = orgAction(v.retroItemSchema, (ctx, d) => retro.addRetroItem(ctx, d).then(() => null));
+export const toggleRetroVoteAction = orgAction(v.id, (ctx, id) => retro.toggleRetroVote(ctx, id));
+export const deleteRetroItemAction = orgAction(v.id, (ctx, id) => retro.deleteRetroItem(ctx, id));
+export const retroItemToTaskAction = orgAction(v.id, (ctx, id) => retro.retroItemToTask(ctx, id));

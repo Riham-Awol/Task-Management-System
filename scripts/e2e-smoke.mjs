@@ -330,6 +330,62 @@ try {
     await cl.context.close();
   }
 
+  // ── Client requests, checklist templates, retrospectives ──
+  {
+    const stamp = Date.now();
+    const fail = (m) => failures.push(m);
+    const dialog = (pg) => pg.locator('[role="dialog"]').last();
+    const alert = (pg) => pg.getByRole("alertdialog");
+    const pm = { who: "pm", ...(await signIn(browser, "pm@northwind.test")) };
+    await visit(pm, `${ORG}/projects`);
+    const projectPath = (await pm.page.getByRole("link", { name: /Acacia Fleet Tracker/ }).first().getAttribute("href")).replace(/^https?:\/\/[^/]+/, "");
+    await visit(pm, `${projectPath}/requests`, { text: "Client requests", shot: "29-client-requests" });
+    await visit(pm, `${projectPath}/retro`, { text: "To improve" });
+    await pm.context.close();
+
+    // Portal: the requests card renders and the form opens (submitting is covered by integration tests).
+    const cl = { who: "client", ...(await signIn(browser, "client@acacia.test")) };
+    const portalProject = projectPath.replace(/^\/o\/([^/]+)\/projects\//, "/portal/$1/projects/").replace(/\/$/, "");
+    await visit(cl, portalProject, { text: "Your requests" });
+    await cl.page.getByRole("button", { name: "New request" }).click();
+    checks++; if (!(await dialog(cl.page).locator('select[name="kind"]').count())) fail("client requests: portal form missing");
+    await dialog(cl.page).getByRole("button", { name: "Cancel" }).click();
+    await visit(cl, `${projectPath}/requests`, { expect: "denied" });
+    await visit(cl, `${projectPath}/retro`, { expect: "denied" });
+    await cl.context.close();
+
+    // Retro: add a card, vote for it, then delete it.
+    const dv = { who: "developer", ...(await signIn(browser, "dev@northwind.test")) };
+    await visit(dv, `${projectPath}/retro`);
+    const ideas = dv.page.getByRole("region", { name: "Ideas to try" });
+    await ideas.getByRole("textbox").fill(`Smoke card ${stamp}`);
+    await ideas.getByRole("button", { name: "Add card" }).click();
+    const card = ideas.locator("li", { hasText: `Smoke card ${stamp}` });
+    checks++; await card.waitFor({ timeout: 15000 }).catch(() => fail("retro: card not added"));
+    await card.getByRole("button", { name: /^Vote/ }).click();
+    checks++; await card.getByRole("button", { name: /Remove your vote \(1 vote\)/ }).waitFor({ timeout: 15000 }).catch(() => fail("retro: vote not counted"));
+    await card.getByRole("button", { name: "Delete card" }).click();
+    await alert(dv.page).getByRole("button", { name: "Delete" }).click();
+    checks++; await card.waitFor({ state: "detached", timeout: 15000 }).catch(() => fail("retro: card not deleted"));
+    await visit(dv, `${ORG}/settings/checklists`, { expect: "denied" });
+    await dv.context.close();
+
+    // Checklist templates: a lead creates one, then deletes it.
+    const ld = { who: "lead", ...(await signIn(browser, "lead@northwind.test")) };
+    await visit(ld, `${ORG}/settings/checklists`);
+    await ld.page.getByRole("button", { name: "New checklist" }).click();
+    await dialog(ld.page).locator('input[name="name"]').fill(`Smoke list ${stamp}`);
+    await dialog(ld.page).locator('textarea[name="items"]').fill("First\nSecond\n\nThird");
+    await dialog(ld.page).locator('button[type="submit"]').click();
+    const row = ld.page.locator("tr", { hasText: `Smoke list ${stamp}` });
+    checks++; await row.waitFor({ timeout: 15000 }).catch(() => fail("checklists: template not listed"));
+    checks++; if ((await row.locator("td").nth(1).innerText().catch(() => "")).trim() !== "3") fail("checklists: blank line not ignored");
+    await row.getByRole("button", { name: `Delete Smoke list ${stamp}` }).click();
+    await alert(ld.page).getByRole("button", { name: "Delete" }).click();
+    checks++; await row.waitFor({ state: "detached", timeout: 15000 }).catch(() => fail("checklists: template not deleted"));
+    await ld.context.close();
+  }
+
   // ── Super admin ──
   const sa = { who: "superadmin", ...(await signIn(browser, "superadmin@taskflow.local")) };
   await visit(sa, "/admin", { shot: "22-admin", text: "Northwind Digital" });

@@ -167,3 +167,7 @@ export const DASHBOARD_WIDGETS = {
   upcomingMilestones: "Upcoming milestones",
   myTasks: "My tasks",
 };
+
+export const CLIENT_REQUEST_KINDS = { CHANGE: "Change or new feature", QUESTION: "Question", ISSUE: "Something isn't working" };
+export const CLIENT_REQUEST_STATUSES = { OPEN: "Received", IN_PROGRESS: "In progress", DONE: "Done", DECLINED: "Declined" };
+export const RETRO_COLUMNS = { WENT_WELL: "Went well", IMPROVE: "To improve", IDEA: "Ideas to try" };

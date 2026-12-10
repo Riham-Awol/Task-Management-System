@@ -155,6 +155,22 @@ export async function reassignTask(ctx, { taskId, assigneeIds, reason, dueDate }
   await notify(prisma, { orgId: ctx.orgId, userIds: removed, excludeUserId: ctx.userId, type: "TASK_ASSIGNED", title: `You were unassigned from: ${task.title}`, body: reason, link: taskLink(ctx, task) });
 }
 
+/**
+ * A client request that became this task is done when the task is done: mark it and tell the
+ * client's portal users (only if the project is still shared with them).
+ */
+async function closeClientRequests(ctx, task) {
+  const open = await prisma.clientRequest.findMany({ where: { orgId: ctx.orgId, taskId: task.id, status: { in: ["OPEN", "IN_PROGRESS"] } }, select: { id: true, title: true } });
+  if (!open.length) return;
+  await prisma.clientRequest.updateMany({ where: { id: { in: open.map((r) => r.id) } }, data: { status: "DONE" } });
+  const project = task.project;
+  if (!project?.clientId || !project.clientPortalEnabled) return;
+  const clientUsers = await prisma.membership.findMany({ where: { orgId: ctx.orgId, clientId: project.clientId, status: "ACTIVE", role: { isClient: true } }, select: { userId: true } });
+  for (const r of open) {
+    await notify(prisma, { orgId: ctx.orgId, userIds: clientUsers.map((m) => m.userId), type: "PROJECT", title: `Done: ${r.title}`, body: project.name, link: `/portal/${ctx.org.slug}/projects/${project.id}` });
+  }
+}
+
 // ───────── status, completion & review ─────────
 async function openDependencies(taskId) {
   const deps = await prisma.taskDependency.findMany({ where: { taskId }, include: { dependsOn: { include: { status: true } } } });
@@ -228,6 +244,7 @@ export async function completeTask(ctx, { taskId, completionNotes = null, actual
     if (task.recurrence && !needsReview) await spawnRecurrence(tx, ctx.orgId, t);
     return t;
   });
+  if (!needsReview && target.category === "DONE") await closeClientRequests(ctx, task);
   if (needsReview) {
     const reviewers = [task.project.managerId].filter(Boolean);
     await notify(prisma, { orgId: ctx.orgId, userIds: reviewers, excludeUserId: ctx.userId, type: "TASK_REVIEW", title: `Review requested: ${task.title}`, body: completionNotes, link: taskLink(ctx, task) });
@@ -279,6 +296,7 @@ export async function reviewTask(ctx, { taskId, decision, feedback }) {
     await writeAudit(tx, { orgId: ctx.orgId, actorId: ctx.userId, action: decision === "APPROVED" ? "task.review_approve" : "task.review_reject", entityType: "Task", entityId: taskId, projectId: task.projectId, summary: `${decision === "APPROVED" ? "Approved" : "Rejected"} completion of "${task.title}"${feedback ? `: ${feedback}` : ""}`, ip: ctx.ip });
     if (decision === "APPROVED" && task.recurrence) await spawnRecurrence(tx, ctx.orgId, t);
   });
+  if (decision === "APPROVED") await closeClientRequests(ctx, task);
   await notify(prisma, { orgId: ctx.orgId, userIds: task.assignees.map((a) => a.userId), excludeUserId: ctx.userId, type: "TASK_REVIEW", title: `${decision === "APPROVED" ? "Approved" : "Changes requested"}: ${task.title}`, body: feedback, link: taskLink(ctx, task) });
 }
 

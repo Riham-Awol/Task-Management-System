@@ -18,6 +18,7 @@ export default async function SettingsLayout({ children, params }) {
     s && { href: `${b}/structure`, label: "Departments, statuses & fields" },
     s && { href: `${b}/workflows`, label: "Workflows & alerts" },
     (s || hasPerm(ctx, "project.create")) && { href: `${b}/templates`, label: "Project templates" },
+    (s || hasPerm(ctx, "task.assign")) && { href: `${b}/checklists`, label: "Checklists" },
   ].filter(Boolean);
   return (
     <div className="space-y-6">

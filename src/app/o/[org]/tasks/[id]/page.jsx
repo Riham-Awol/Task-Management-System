@@ -15,6 +15,8 @@ import { PriorityBadge, TaskStatusBadge } from "@/components/app/badges";
 import { CommentThread } from "@/components/app/comments";
 import { FileList, UploadButton } from "@/components/app/files";
 import { TaskActions, Checklist, Dependencies, HistoryList } from "./client";
+import { ApplyChecklistTemplate } from "@/components/tasks/checklist-templates";
+import { listChecklistTemplates } from "@/server/checklist-templates";
 import { formatCustomValue } from "@/lib/custom-fields";
 import { fmtDate, fmtDateTime, fmtMinutes, serialize } from "@/lib/utils";
 import { DELAY_CATEGORIES, EXCUSED_DELAY_CATEGORIES } from "@/lib/constants";
@@ -115,7 +117,7 @@ export default async function TaskPage({ params }) {
             </CardContent>
           </Card>
           <Card>
-            <CardHeader><CardTitle>Checklist</CardTitle></CardHeader>
+            <CardHeader className="flex-row flex-wrap items-center justify-between gap-2"><CardTitle>Checklist</CardTitle>{perms.edit && !ctx.isClient && <ApplyChecklistTemplate orgSlug={ctx.org.slug} taskId={task.id} templates={serialize(await listChecklistTemplates(ctx))} />}</CardHeader>
             <CardContent><Checklist orgSlug={ctx.org.slug} taskId={task.id} items={serialize(task.checklist)} canEdit={perms.edit} /></CardContent>
           </Card>
           <Card>
