@@ -198,6 +198,79 @@ try {
   await mp2.getByText("Two-factor authentication turned off").waitFor({ timeout: 15000 }).catch(() => failures.push("mfa: could not turn off"));
   await mctx.close();
 
+  // ── Status updates, time off, calendar feed ──
+  {
+    const stamp = Date.now();
+    const fail = (m) => failures.push(m);
+    const dialog = (pg) => pg.locator('[role="dialog"]').last();
+    const closeDialog = (pg) => pg.locator('[role="dialog"]').waitFor({ state: "detached", timeout: 15000 }).catch(() => fail("dialog did not close"));
+    const pm = { who: "pm", ...(await signIn(browser, "pm@northwind.test")) };
+    await visit(pm, `${ORG}/projects`);
+    const projHref = await pm.page.getByRole("link", { name: /Acacia Fleet Tracker/ }).first().getAttribute("href");
+    const projectPath = projHref.replace(/^https?:\/\/[^/]+/, "");
+    await visit(pm, `${projectPath}/updates`, { text: "Post update" });
+    for (const [state, summary, share] of [["AT_RISK", `Shared update ${stamp}`, true], ["ON_TRACK", `Internal update ${stamp}`, false]]) {
+      await pm.page.getByRole("button", { name: "Post update" }).click();
+      await dialog(pm.page).locator('select[name="state"]').selectOption(state);
+      await dialog(pm.page).locator('textarea[name="summary"]').fill(summary);
+      if (share) await dialog(pm.page).locator('input[name="sharedWithClient"]').check();
+      await dialog(pm.page).locator('button[type="submit"]').click();
+      await closeDialog(pm.page);
+    }
+    checks++; await pm.page.getByText(`Internal update ${stamp}`).waitFor({ timeout: 15000 }).catch(() => fail("status update: not listed after posting"));
+    const portalProject = projectPath.replace(/^\/o\/([^/]+)\/projects\//, "/portal/$1/projects/").replace(/\/$/, "");
+    const cl = { who: "client", ...(await signIn(browser, "client@acacia.test")) };
+    const portalBody = await visit(cl, portalProject);
+    checks++; if (!portalBody.includes(`Shared update ${stamp}`)) fail("client portal: shared status update missing");
+    checks++; if (portalBody.includes(`Internal update ${stamp}`)) fail("client portal: internal status update leaked");
+    await visit(cl, `${projectPath}/updates`, { expect: "denied" });
+    await visit(cl, `${ORG}/team/availability`, { expect: "denied" });
+    await cl.context.close();
+    // clean up: delete both updates
+    for (let i = 0; i < 2; i++) {
+      await pm.page.getByRole("button", { name: "Delete update" }).first().click();
+      await pm.page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
+      await pm.page.getByRole("alertdialog").waitFor({ state: "detached", timeout: 15000 }).catch(() => {});
+    }
+    await pm.context.close();
+
+    const dv = { who: "developer", ...(await signIn(browser, "dev@northwind.test")) };
+    await visit(dv, `${ORG}/team/availability?start=2027-03-01`, { shot: "24-availability" });
+    await dv.page.getByRole("button", { name: "Add time off" }).click();
+    await dialog(dv.page).locator('input[name="startDate"]').fill("2027-03-02");
+    await dialog(dv.page).locator('input[name="endDate"]').fill("2027-03-03");
+    await dialog(dv.page).locator('input[name="note"]').fill(`Smoke ${stamp}`);
+    await dialog(dv.page).locator('button[type="submit"]').click();
+    await closeDialog(dv.page);
+    checks++; await dv.page.getByRole("img", { name: /Vacation · Mar 2, 2027/ }).waitFor({ timeout: 15000 }).catch(() => fail("time off: grid cell missing"));
+    const vw = { who: "viewer", ...(await signIn(browser, "viewer@northwind.test")) };
+    const vwBody = await visit(vw, `${ORG}/team/availability?start=2027-03-01`);
+    checks++; if (vwBody.includes(`Smoke ${stamp}`) || (await vw.page.getByRole("img", { name: /Vacation · Mar 2, 2027/ }).count())) fail("time off: reason or note visible to a colleague");
+    await vw.context.close();
+    await dv.page.goto(`${BASE}${ORG}/team/availability?start=2027-03-01`);
+    const row = dv.page.locator("li", { hasText: `Smoke ${stamp}` });
+    await row.getByRole("button", { name: "Delete" }).click();
+    await dv.page.getByRole("alertdialog").getByRole("button", { name: "Remove" }).click();
+    await dv.page.getByRole("alertdialog").waitFor({ state: "detached", timeout: 15000 }).catch(() => {});
+
+    await visit(dv, `${ORG}/me`, { text: "Calendar subscription" });
+    const create = dv.page.getByRole("button", { name: "Create calendar link" });
+    if (!(await create.count())) {
+      await dv.page.getByRole("button", { name: "Get a new link" }).click();
+      await dv.page.getByRole("alertdialog").getByRole("button", { name: "Replace link" }).click();
+    } else await create.click();
+    const feedUrl = await dv.page.locator("#cal-url").inputValue({ timeout: 15000 }).catch(() => "");
+    const anon = await browser.newContext();
+    const r1 = feedUrl ? await anon.request.get(feedUrl) : null;
+    checks++; if (!r1 || r1.status() !== 200 || !(r1.headers()["content-type"] || "").startsWith("text/calendar") || !(await r1.text()).includes("BEGIN:VCALENDAR")) fail("calendar feed: not served");
+    await dv.page.getByRole("button", { name: "Turn off" }).click();
+    await dv.page.getByRole("alertdialog").getByRole("button", { name: "Turn off" }).click();
+    await dv.page.getByRole("alertdialog").waitFor({ state: "detached", timeout: 15000 }).catch(() => {});
+    checks++; if (feedUrl && (await anon.request.get(feedUrl)).status() !== 404) fail("calendar feed: still served after turning off");
+    await anon.close();
+    await dv.context.close();
+  }
+
   // ── Super admin ──
   const sa = { who: "superadmin", ...(await signIn(browser, "superadmin@taskflow.local")) };
   await visit(sa, "/admin", { shot: "22-admin", text: "Northwind Digital" });

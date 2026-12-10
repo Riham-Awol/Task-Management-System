@@ -9,7 +9,7 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
+  provider  = "postgresql"
   url       = env("DATABASE_URL")
   directUrl = env("DIRECT_URL")
 }
@@ -285,15 +285,18 @@ model User {
   sessions           Session[]
   tokens             VerificationToken[]
   memberships        Membership[]
-  invitationsSent    Invitation[]        @relation("InvitedBy")
-  managedProjects    Project[]           @relation("ProjectManager")
+  invitationsSent    Invitation[]          @relation("InvitedBy")
+  managedProjects    Project[]             @relation("ProjectManager")
   projectMemberships ProjectMember[]
   taskAssignments    TaskAssignee[]
   timeEntries        TimeEntry[]
   notifications      Notification[]
   comments           Comment[]
   auditLogs          AuditLog[]
-  uploads            Attachment[]        @relation("AttachmentUploader")
+  uploads            Attachment[]          @relation("AttachmentUploader")
+  statusUpdates      ProjectStatusUpdate[] @relation("StatusUpdateAuthor")
+  timeOff            TimeOff[]             @relation("TimeOffUser")
+  calendarFeeds      CalendarFeed[]
 
   @@index([email])
 }
@@ -398,6 +401,9 @@ model Organization {
   customFields      CustomFieldDefinition[]
   budgetAlerts      BudgetAlert[]
   scheduledReports  ScheduledReport[]
+  statusUpdates     ProjectStatusUpdate[]
+  timeOff           TimeOff[]
+  calendarFeeds     CalendarFeed[]
 }
 
 model Role {
@@ -530,9 +536,9 @@ model Project {
   createdAt              DateTime      @default(now())
   updatedAt              DateTime      @updatedAt
 
-  org            Organization      @relation(fields: [orgId], references: [id], onDelete: Cascade)
-  client         Client?           @relation(fields: [clientId], references: [id], onDelete: SetNull)
-  manager        User?             @relation("ProjectManager", fields: [managerId], references: [id], onDelete: SetNull)
+  org            Organization          @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  client         Client?               @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  manager        User?                 @relation("ProjectManager", fields: [managerId], references: [id], onDelete: SetNull)
   members        ProjectMember[]
   tasks          Task[]
   milestones     Milestone[]
@@ -552,6 +558,7 @@ model Project {
   releases       Release[]
   deployments    Deployment[]
   risks          Risk[]
+  statusUpdates  ProjectStatusUpdate[]
   announcements  Announcement[]
   meetings       Meeting[]
   decisions      Decision[]
@@ -1387,4 +1394,76 @@ model ReportRun {
 
   @@index([recipientId, createdAt])
   @@index([scheduleId, createdAt])
+}
+
+// ══════════════════════════════ Status updates, time off, calendar feeds ══════════════════════════════
+
+enum StatusUpdateState {
+  ON_TRACK
+  AT_RISK
+  OFF_TRACK
+}
+
+/// A written project status update from the project lead ("where are we, what's blocking us, what's next").
+model ProjectStatusUpdate {
+  id               String            @id @default(cuid())
+  orgId            String
+  projectId        String
+  authorId         String
+  state            StatusUpdateState
+  summary          String
+  highlights       String?
+  blockers         String?
+  nextSteps        String?
+  sharedWithClient Boolean           @default(false)
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+  org              Organization      @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  project          Project           @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  author           User              @relation("StatusUpdateAuthor", fields: [authorId], references: [id])
+
+  @@index([projectId, createdAt])
+}
+
+enum TimeOffKind {
+  VACATION
+  SICK
+  PERSONAL
+  TRAINING
+  HOLIDAY // organization-wide public holiday (userId is null)
+  OTHER
+}
+
+/// Self-declared time away. Dates are whole days, inclusive, stored at UTC midnight.
+/// userId null = organization-wide holiday. `note` is private to the person and managers.
+model TimeOff {
+  id          String       @id @default(cuid())
+  orgId       String
+  userId      String?
+  kind        TimeOffKind
+  startDate   DateTime
+  endDate     DateTime
+  note        String?
+  createdById String
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  org         Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  user        User?        @relation("TimeOffUser", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([orgId, startDate, endDate])
+  @@index([userId])
+}
+
+/// Secret calendar subscription (iCal) URL per member per organization. Only the SHA-256 of the token is stored.
+model CalendarFeed {
+  id         String       @id @default(cuid())
+  orgId      String
+  userId     String
+  tokenHash  String       @unique
+  createdAt  DateTime     @default(now())
+  lastUsedAt DateTime?
+  org        Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  user       User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([orgId, userId])
 }

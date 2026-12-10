@@ -7,10 +7,10 @@ This report lists what was verified and how, plus known limitations. No feature 
 | Check | Result |
 |---|---|
 | `npm run build` (production build) | Passes, no errors |
-| `npm test` — 97 unit + integration tests on real PostgreSQL | All pass |
+| `npm test` — 140 unit + integration tests on real PostgreSQL | All pass |
 | `prisma migrate deploy` on an empty database + schema drift check | Clean, no drift |
 | `npm run db:seed` — demo data created through the real server functions | Succeeds; business rules enforced (it caught two seed mistakes) |
-| `npm run test:e2e` — 123 checks across the roles, the client portal and another tenant on `next start` | All pass, 0 server errors in the log |
+| `npm run test:e2e` — 138 checks across the roles, the client portal and another tenant on `next start` | All pass, 0 server errors in the log |
 | `docker build` | Not verified in the build sandbox, which cannot reach the Debian package mirrors. CI builds the image on GitHub. |
 
 The smoke test found and fixed four real bugs that unit tests could not see:
@@ -103,6 +103,11 @@ The smoke test found and fixed four real bugs that unit tests could not see:
 - Optional TOTP two-factor sign-in with single-use recovery codes, plus an organization policy that requires it. Secrets are encrypted with `ENCRYPTION_KEY`.
 - Scheduled reports (daily, weekly or monthly). Each recipient gets the report generated with their own permissions. Only members with `report.schedule` can send reports to others.
 - Dockerfile, Docker Compose (PostgreSQL, app, jobs runner) and GitHub Actions CI.
+
+**Planning and communication**
+- Project status updates (project **Updates** tab): leads post On track / At risk / Off track updates with highlights, blockers and next steps. Members are notified; the overview shows the latest one and nudges the lead after 7 days without an update. Updates marked "Share with the client" appear in the client portal (and notify its users); the others never reach the portal, which is tested.
+- Time off and team availability (`/team/availability`): members record their own time off; people managers (`member.manage`) can record it for others and add organization holidays. A 4-week grid shows who is away. Colleagues see only "Away"; the type and note are visible to the person and people managers and are kept out of the audit summary. Time off reduces capacity on the Team page and in the Team Workload report, a task shows a warning when an assignee is away on its due date, and members see their own tasks that fall due while they are away.
+- Calendar subscription (My work → Calendar subscription): a private iCalendar (.ics) URL with the member's due tasks, milestones of their projects, their meetings, their time off and holidays. Only a SHA-256 of the token is stored, the URL is shown once, it can be replaced or turned off, and each fetch re-checks membership, permissions, suspension and the MFA policy.
 
 **CostIQ moved out.** Cost intelligence is now a separate application ([Riham-Awol/SaveUP](https://github.com/Riham-Awol/SaveUP)). Migration `20261211000000_remove_costiq` drops its tables here; `npm run roles:sync` cleans up the roles.
 

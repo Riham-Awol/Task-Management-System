@@ -297,6 +297,10 @@ export const releaseSchema = z.object({ id: optId, projectId: id, version: str(4
 export const deploymentSchema = z.object({ projectId: id, releaseId: optId, environment: z.enum(["DEVELOPMENT", "STAGING", "PRODUCTION"]), version: str(40), status: z.enum(["SUCCESS", "FAILED", "ROLLED_BACK"]), commitRef: optStr(80), notes: optStr(5000), deployedAt: dateTime });
 export const riskSchema = z.object({ id: optId, projectId: id, title: str(250), description: optStr(5000), probability: int(1, 5), impact: int(1, 5), status: z.enum(["OPEN", "MITIGATING", "OCCURRED", "CLOSED"]), ownerId: optId, mitigation: optStr(5000) });
 
+export const statusUpdateSchema = z.object({ id: optId, projectId: id, state: z.enum(["ON_TRACK", "AT_RISK", "OFF_TRACK"]), summary: str(3000), highlights: optStr(3000), blockers: optStr(3000), nextSteps: optStr(3000), sharedWithClient: bool.default(false) });
+
+export const timeOffSchema = z.object({ id: optId, userId: optId, kind: z.enum(["VACATION", "SICK", "PERSONAL", "TRAINING", "HOLIDAY", "OTHER"]), startDate: reqDate, endDate: reqDate, note: optStr(300) });
+
 // ───────── communication ─────────
 export const announcementSchema = z.object({ projectId: optId, title: str(200), body: str(10000), pinned: bool.default(false) });
 export const meetingSchema = z.object({ id: optId, projectId: optId, title: str(200), date: dateTime, attendeeIds: ids.default([]), notes: optStr(50000) });

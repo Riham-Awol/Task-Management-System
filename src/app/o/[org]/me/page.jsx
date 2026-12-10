@@ -12,6 +12,9 @@ import { TaskStatusBadge, PriorityBadge } from "@/components/app/badges";
 import { ColumnChart } from "@/components/charts/charts";
 import { fmtDate, fmtMinutes } from "@/lib/utils";
 import { daysUntil, startOfDayUTC } from "@/lib/calc/tasks";
+import { feedStatus } from "@/server/calendar-feed";
+import { CalendarFeedCard } from "@/components/app/calendar-feed";
+import { serialize } from "@/lib/utils";
 
 export const metadata = { title: "My work" };
 const DAY = 86400000;
@@ -20,11 +23,12 @@ export default async function MyWorkPage({ params }) {
   const ctx = await pageCtx(params);
   const today = startOfDayUTC(new Date());
   const weekStart = new Date(today - 6 * DAY);
-  const [perf, tasks, entries, reviews] = await Promise.all([
+  const [perf, tasks, entries, reviews, calendar] = await Promise.all([
     performanceData(ctx, { userId: ctx.userId }),
     prisma.task.findMany({ where: taskScope(ctx, { archivedAt: null, assignees: { some: { userId: ctx.userId } }, status: { category: { notIn: ["DONE", "CANCELLED"] } } }), include: { status: true, project: { select: { name: true, code: true } } }, orderBy: [{ dueDate: { sort: "asc", nulls: "last" } }] }),
     listTimeEntries(ctx, { from: weekStart }),
     prisma.task.findMany({ where: taskScope(ctx, { reviewerId: ctx.userId, reviewStatus: "PENDING" }), include: { project: { select: { code: true } } } }),
+    feedStatus(ctx),
   ]);
   const me = perf.rows[0];
   const days = Array.from({ length: 7 }, (_, i) => {
@@ -77,6 +81,10 @@ export default async function MyWorkPage({ params }) {
                 <ul className="space-y-1.5 text-sm">{reviews.map((t) => <li key={t.id}><Link className="hover:text-primary" href={`${base}/tasks/${t.id}`}>{t.project.code}-{t.number} {t.title}</Link> <Badge tone="amber">Review</Badge></li>)}</ul>
               )}
             </CardContent>
+          </Card>
+          <Card>
+            <CardHeader><CardTitle>Calendar subscription</CardTitle></CardHeader>
+            <CardContent><CalendarFeedCard orgSlug={ctx.org.slug} status={calendar ? serialize(calendar) : null} /></CardContent>
           </Card>
         </div>
       </div>

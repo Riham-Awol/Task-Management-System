@@ -95,7 +95,7 @@ These jobs send overdue and due-soon reminders, refresh payment-schedule statuse
 npm test
 ```
 
-There are 97 unit and integration tests. They cover project health, finance formulas, budget thresholds, deadlines, assignment history, performance metrics, role visibility, tenant isolation, the client portal, two-factor sign-in, scheduled reports, role upgrades and audit-chain integrity.
+There are 140 unit and integration tests. They cover project health, finance formulas, budget thresholds, deadlines, assignment history, performance metrics, role visibility, tenant isolation, the client portal, two-factor sign-in, scheduled reports, role upgrades, audit-chain integrity, PDF/Excel exports, status updates, time off and the calendar feed.
 
 To run the end-to-end smoke test, start the app with the seed loaded first:
 
@@ -109,7 +109,7 @@ Then, in another terminal:
 npm run test:e2e
 ```
 
-The smoke test signs in as every role and runs 123 checks on pages, exports, scheduled reports and two-factor sign-in, including that restricted pages are denied. It writes screenshots to `test-results/e2e/`. It needs Playwright with Chromium (`npm i --no-save playwright && npx playwright install chromium`).
+The smoke test signs in as every role and runs 138 checks on pages, exports, scheduled reports, two-factor sign-in, status updates, time off and the calendar feed, including that restricted pages are denied. It writes screenshots to `test-results/e2e/`. It needs Playwright with Chromium (`npm i --no-save playwright && npx playwright install chromium`).
 
 ## Documentation
 

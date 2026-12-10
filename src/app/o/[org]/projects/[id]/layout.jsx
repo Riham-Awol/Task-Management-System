@@ -22,6 +22,7 @@ export default async function ProjectLayout({ children, params }) {
   const base = `/o/${ctx.org.slug}/projects/${p.id}`;
   const tabs = [
     { href: base, label: "Overview" },
+    { href: `${base}/updates`, label: "Updates" },
     { href: `${base}/tasks`, label: "Tasks" },
     { href: `${base}/milestones`, label: "Milestones" },
     { href: `${base}/team`, label: "Team" },

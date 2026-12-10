@@ -9,6 +9,7 @@ import { isOverdue, daysOverdue } from "@/lib/calc/tasks";
 import { deriveInvoiceStatus } from "@/lib/calc/finance";
 import { D } from "@/lib/calc/money";
 import { workloadBand } from "@/lib/calc/performance";
+import { availableCapacity, daysOffInRange, toDay, addDays } from "@/lib/calc/availability";
 
 const d = (x) => (x ? new Date(x).toISOString().slice(0, 10) : "");
 const pct = (x) => (x === null || x === undefined ? "—" : `${x}%`);
@@ -173,14 +174,19 @@ const builders = {
     const weekAgo = new Date(Date.now() - 7 * DAY);
     const time = await prisma.timeEntry.groupBy({ by: ["userId"], where: { orgId: ctx.orgId, startedAt: { gte: weekAgo }, endedAt: { not: null } }, _sum: { minutes: true } });
     const now = new Date();
+    const horizonFrom = toDay(now);
+    const horizonTo = addDays(horizonFrom, 6);
+    const timeOff = await prisma.timeOff.findMany({ where: { orgId: ctx.orgId, endDate: { gte: horizonFrom }, startDate: { lte: horizonTo } }, select: { userId: true, startDate: true, endDate: true } });
     const rows = members.map((m) => {
       const mine = tasks.filter((t) => t.assignees.some((a) => a.userId === m.userId));
       const est = mine.reduce((s, t) => s + Number(t.estimatedHours || 0), 0);
-      const load = m.weeklyCapacityHours ? Math.round((est / m.weeklyCapacityHours) * 100) : null;
-      return { employee: m.user.name, department: m.department?.name || "—", open: mine.length, overdue: mine.filter((t) => isOverdue({ dueDate: t.dueDate, category: t.status.category }, now)).length, estHours: Math.round(est * 10) / 10, capacity: m.weeklyCapacityHours, load: pct(load), band: workloadBand(load), hours7d: Math.round(((time.find((x) => x.userId === m.userId)?._sum.minutes) || 0) / 6) / 10 };
+      // Capacity over the next 7 days, minus booked time off and organization holidays.
+      const cap = availableCapacity(m.weeklyCapacityHours, timeOff, m.userId, horizonFrom, horizonTo);
+      const load = cap ? Math.round((est / cap) * 100) : null;
+      return { employee: m.user.name, department: m.department?.name || "—", open: mine.length, overdue: mine.filter((t) => isOverdue({ dueDate: t.dueDate, category: t.status.category }, now)).length, estHours: Math.round(est * 10) / 10, capacity: cap, daysOff: daysOffInRange(timeOff, m.userId, horizonFrom, horizonTo), load: pct(load), band: workloadBand(load), hours7d: Math.round(((time.find((x) => x.userId === m.userId)?._sum.minutes) || 0) / 6) / 10 };
     });
     return {
-      columns: [col("employee", "Employee"), col("department", "Department"), col("open", "Open tasks", "number"), col("overdue", "Overdue", "number"), col("estHours", "Est. hours open", "number"), col("capacity", "Weekly capacity", "number"), col("load", "Load vs capacity"), col("band", "Band"), col("hours7d", "Hours last 7d", "number")],
+      columns: [col("employee", "Employee"), col("department", "Department"), col("open", "Open tasks", "number"), col("overdue", "Overdue", "number"), col("estHours", "Est. hours open", "number"), col("capacity", "Capacity next 7d (h)", "number"), col("daysOff", "Days off next 7d", "number"), col("load", "Load vs capacity"), col("band", "Band"), col("hours7d", "Hours last 7d", "number")],
       rows,
       summary: [{ label: "Over capacity", value: rows.filter((r) => r.band === "over").length }, { label: "Open tasks", value: sumBy(rows, "open") }],
     };

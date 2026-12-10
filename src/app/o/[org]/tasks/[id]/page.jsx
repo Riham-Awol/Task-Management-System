@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { CalendarOff } from "lucide-react";
+import { listTimeOff } from "@/server/time-off";
+import { awayOn } from "@/lib/calc/availability";
 import { notFound } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
 import { pageCtx, memberOptions } from "@/lib/page";
@@ -64,6 +67,10 @@ export default async function TaskPage({ params }) {
     createSub: hasPerm(ctx, "task.create"),
   };
   const overdue = isOverdue({ dueDate: task.dueDate, category: task.status.category });
+  // Assignees who have time off (or an org holiday) on the due date. Only names and dates are shown.
+  const openTask = !["DONE", "CANCELLED"].includes(task.status.category);
+  const awayEntries = openTask && task.dueDate && task.assignees.length ? await listTimeOff(ctx, { from: task.dueDate, to: task.dueDate }) : [];
+  const awayOnDue = task.assignees.filter((a) => awayOn(awayEntries, a.userId, task.dueDate)).map((a) => a.user.name);
   const loggedMin = task.timeEntries.reduce((a, e) => a + e.minutes, 0);
   const base = `/o/${ctx.org.slug}`;
   const s = serialize(task);
@@ -76,6 +83,7 @@ export default async function TaskPage({ params }) {
             <div className="text-xs font-mono text-muted-foreground">{task.project.code}-{task.number}{task.parent && <> · subtask of <Link className="hover:text-primary" href={`${base}/tasks/${task.parent.id}`}>{task.project.code}-{task.parent.number} {task.parent.title}</Link></>}</div>
             <h1 className="mt-1 text-xl font-semibold tracking-tight">{task.title}</h1>
             <div className="mt-2 flex flex-wrap items-center gap-2"><TaskStatusBadge status={task.status} /><PriorityBadge priority={task.priority} />{overdue && <Badge tone="red">{daysOverdue({ dueDate: task.dueDate, category: task.status.category })}d overdue</Badge>}{task.reviewStatus === "PENDING" && <Badge tone="amber">Awaiting review</Badge>}{task.reviewStatus === "REJECTED" && <Badge tone="red">Changes requested</Badge>}{task.recurrence && <Badge tone="purple">Repeats {String(task.recurrence.frequency).toLowerCase()}</Badge>}{task.archivedAt && <Badge tone="slate">Archived</Badge>}{task.labels.map((l) => <Badge key={l} tone="blue">{l}</Badge>)}</div>
+            {awayOnDue.length > 0 && <p role="status" className="mt-2 inline-flex items-center gap-1.5 rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs text-amber-900"><CalendarOff className="size-3.5" />{awayOnDue.join(", ")} {awayOnDue.length > 1 ? "are" : "is"} away on the due date ({fmtDate(task.dueDate)}). Consider reassigning or moving the date.</p>}
           </div>
         </div>
       </div>

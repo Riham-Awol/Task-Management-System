@@ -111,6 +111,8 @@ export const CHANGE_REQUEST_STATUSES = { PROPOSED: "Proposed", UNDER_REVIEW: "Un
 export const RELEASE_STATUSES = { PLANNED: "Planned", IN_PROGRESS: "In progress", RELEASED: "Released", CANCELLED: "Cancelled" };
 export const DEPLOY_ENVIRONMENTS = { DEVELOPMENT: "Development", STAGING: "Staging", PRODUCTION: "Production" };
 export const DEPLOY_STATUSES = { SUCCESS: "Success", FAILED: "Failed", ROLLED_BACK: "Rolled back" };
+export const STATUS_UPDATE_STATES = { ON_TRACK: "On track", AT_RISK: "At risk", OFF_TRACK: "Off track" };
+export const TIME_OFF_KINDS = { VACATION: "Vacation", SICK: "Sick leave", PERSONAL: "Personal", TRAINING: "Training", HOLIDAY: "Public holiday", OTHER: "Other" };
 export const RISK_STATUSES = { OPEN: "Open", MITIGATING: "Mitigating", OCCURRED: "Occurred", CLOSED: "Closed" };
 
 export const HEALTH = {

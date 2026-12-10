@@ -47,7 +47,7 @@ export async function portalProjects(ctx) {
 export async function portalProject(ctx, projectId) {
   requireClient(ctx);
   await getAccessibleProject(ctx, projectId); // throws NotFound when not shared with this client
-  const [project, progress, milestones, deliverables, documents, messages] = await Promise.all([
+  const [project, progress, milestones, deliverables, documents, messages, updates] = await Promise.all([
     prisma.project.findUnique({ where: { id: projectId }, select: PROJECT_FIELDS }),
     progressFor([projectId]),
     prisma.milestone.findMany({
@@ -62,6 +62,8 @@ export async function portalProject(ctx, projectId) {
     }),
     prisma.attachment.findMany({ where: { projectId, clientVisible: true, deliverableId: null }, select: { id: true, filename: true, size: true, mimeType: true, category: true, folder: true, description: true, createdAt: true, uploadedBy: { select: { name: true } } }, orderBy: { createdAt: "desc" } }),
     prisma.comment.findMany({ where: { projectId, isInternal: false }, select: { id: true, body: true, createdAt: true, authorId: true, isInternal: true, author: { select: { name: true, avatarColor: true } } }, orderBy: { createdAt: "asc" }, take: 300 }),
+    // Only updates the team explicitly shared; author shown by name only.
+    prisma.projectStatusUpdate.findMany({ where: { projectId, sharedWithClient: true }, select: { id: true, state: true, summary: true, highlights: true, blockers: true, nextSteps: true, createdAt: true, author: { select: { name: true, avatarColor: true } } }, orderBy: { createdAt: "desc" }, take: 10 }),
   ]);
   return {
     project,
@@ -70,6 +72,7 @@ export async function portalProject(ctx, projectId) {
     deliverables,
     documents,
     messages,
+    updates,
   };
 }
 

@@ -4,6 +4,9 @@ import { orgAction } from "@/lib/action";
 import * as v from "@/lib/validation";
 import * as qa from "@/server/qa";
 import * as comms from "@/server/comms";
+import * as su from "@/server/status-updates";
+import * as to from "@/server/time-off";
+import * as cal from "@/server/calendar-feed";
 
 export const saveBugAction = orgAction(v.bugSchema, (ctx, d) => qa.saveBug(ctx, d).then((b) => ({ id: b.id })));
 export const changeBugStatusAction = orgAction(v.bugStatusSchema, (ctx, d) => qa.changeBugStatus(ctx, d));
@@ -16,6 +19,8 @@ export const decideChangeRequestAction = orgAction(v.changeRequestDecisionSchema
 export const saveReleaseAction = orgAction(v.releaseSchema, (ctx, d) => qa.saveRelease(ctx, d).then(() => null));
 export const recordDeploymentAction = orgAction(v.deploymentSchema, (ctx, d) => qa.recordDeployment(ctx, d).then(() => null));
 export const saveRiskAction = orgAction(v.riskSchema, (ctx, d) => qa.saveRisk(ctx, d).then(() => null));
+export const saveStatusUpdateAction = orgAction(v.statusUpdateSchema, (ctx, d) => su.saveStatusUpdate(ctx, d).then(() => null));
+export const deleteStatusUpdateAction = orgAction(v.id, (ctx, id) => su.deleteStatusUpdate(ctx, id));
 
 export const postAnnouncementAction = orgAction(v.announcementSchema, (ctx, d) => comms.postAnnouncement(ctx, d).then(() => null));
 export const deleteAnnouncementAction = orgAction(v.id, (ctx, id) => comms.deleteAnnouncement(ctx, id));
@@ -23,3 +28,8 @@ export const saveMeetingAction = orgAction(v.meetingSchema, (ctx, d) => comms.sa
 export const addActionItemAction = orgAction(v.actionItemSchema, (ctx, d) => comms.addActionItem(ctx, d).then(() => null));
 export const toggleActionItemAction = orgAction(v.id, (ctx, id) => comms.toggleActionItem(ctx, id));
 export const recordDecisionAction = orgAction(v.decisionSchema, (ctx, d) => comms.recordDecision(ctx, d).then(() => null));
+
+export const saveTimeOffAction = orgAction(v.timeOffSchema, (ctx, d) => to.saveTimeOff(ctx, d).then(() => null));
+export const deleteTimeOffAction = orgAction(v.id, (ctx, id) => to.deleteTimeOff(ctx, id));
+export const rotateCalendarFeedAction = orgAction(null, (ctx) => cal.rotateFeed(ctx));
+export const revokeCalendarFeedAction = orgAction(null, (ctx) => cal.revokeFeed(ctx));

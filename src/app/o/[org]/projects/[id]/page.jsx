@@ -11,6 +11,9 @@ import { AuditList } from "@/components/app/audit-list";
 import { formatCustomValue } from "@/lib/custom-fields";
 import { money, fmtDate } from "@/lib/utils";
 import { daysUntil } from "@/lib/calc/tasks";
+import { StatusUpdateCard } from "@/components/projects/status-updates";
+import { canPostStatusUpdate, daysSinceUpdate, STALE_AFTER_DAYS } from "@/server/status-updates";
+import { serialize } from "@/lib/utils";
 
 const SEV = { critical: "border-red-200 bg-red-50 text-red-800", warning: "border-amber-200 bg-amber-50 text-amber-900", info: "border-slate-200 bg-slate-50 text-slate-700" };
 
@@ -18,12 +21,15 @@ export default async function ProjectOverview({ params }) {
   const { id } = await params;
   const ctx = await pageCtx(params);
   const p = await loadProject(ctx, id);
-  const [[ov], milestones, activity, defs] = await Promise.all([
+  const [[ov], milestones, activity, defs, latestUpdate] = await Promise.all([
     projectsOverview(ctx, { projectId: p.id, includeArchived: true }),
     prisma.milestone.findMany({ where: { projectId: p.id }, orderBy: { deadline: { sort: "asc", nulls: "last" } } }),
     prisma.auditLog.findMany({ where: { orgId: ctx.orgId, projectId: p.id }, orderBy: { seq: "desc" }, take: 8, include: { actor: { select: { name: true, avatarColor: true } } } }),
     prisma.customFieldDefinition.findMany({ where: { orgId: ctx.orgId, entity: "PROJECT" }, orderBy: { order: "asc" } }),
+    prisma.projectStatusUpdate.findFirst({ where: { projectId: p.id }, orderBy: { createdAt: "desc" }, include: { author: { select: { name: true, avatarColor: true } } } }),
   ]);
+  const canPost = canPostStatusUpdate(ctx, p);
+  const stale = daysSinceUpdate(latestUpdate);
   const base = `/o/${ctx.org.slug}/projects/${p.id}`;
   const left = daysUntil(p.deadline);
   const f = ov.fin;
@@ -36,6 +42,16 @@ export default async function ProjectOverview({ params }) {
           <Stat label="Overdue tasks" value={ov.counts.overdue} tone={ov.counts.overdue ? "red" : undefined} href={`${base}/tasks?due=overdue`} />
           <Stat label="Deadline" value={left === null ? "—" : left < 0 ? `${-left}d late` : `${left}d left`} hint={fmtDate(p.deadline)} tone={left !== null && left < 0 && !["COMPLETED", "DELIVERED", "CANCELLED"].includes(p.status) ? "red" : undefined} />
         </div>
+        <Card>
+          <CardHeader className="flex-row items-center justify-between">
+            <CardTitle>Latest status update</CardTitle>
+            <Link href={`${base}/updates`} className="text-xs text-primary hover:underline">{latestUpdate ? "All updates" : canPost ? "Post an update" : "Updates"}</Link>
+          </CardHeader>
+          <CardContent>
+            {latestUpdate ? <StatusUpdateCard u={serialize(latestUpdate)} compact actions={null} /> : <p className="text-sm text-muted-foreground">No status update has been posted for this project yet.</p>}
+            {canPost && latestUpdate && stale >= STALE_AFTER_DAYS && !["COMPLETED", "DELIVERED", "CANCELLED"].includes(p.status) && <p className="mt-2 text-xs text-amber-700">Last update was {stale} days ago. <Link href={`${base}/updates`} className="font-medium underline">Post a new one</Link></p>}
+          </CardContent>
+        </Card>
         <Card>
           <CardHeader className="flex-row items-center justify-between"><CardTitle>Health</CardTitle><HealthBadge health={ov.health} /></CardHeader>
           <CardContent className="space-y-2">

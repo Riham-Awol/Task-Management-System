@@ -10,6 +10,7 @@ import { FileList } from "@/components/app/files";
 import { CommentThread } from "@/components/app/comments";
 import { ClientDecision } from "../../decision";
 import { fmtDate, serialize } from "@/lib/utils";
+import { StatusUpdateCard } from "@/components/projects/status-updates";
 
 const DEL_TONE = { PENDING: "slate", SUBMITTED: "amber", APPROVED: "green", REJECTED: "red" };
 const DEL_LABEL = { PENDING: "In progress", SUBMITTED: "Awaiting your review", APPROVED: "Approved", REJECTED: "Changes requested" };
@@ -19,7 +20,7 @@ export default async function PortalProject({ params }) {
   const { id } = await params;
   let data;
   try { data = await portalProject(ctx, id); } catch (e) { if (e instanceof NotFoundError) notFound(); throw e; }
-  const { project, progress, milestones, deliverables, documents, messages } = data;
+  const { project, progress, milestones, deliverables, documents, messages, updates } = data;
   const slug = ctx.org.slug;
   return (
     <div className="space-y-6">
@@ -32,6 +33,13 @@ export default async function PortalProject({ params }) {
           {project.description && <p className="whitespace-pre-wrap text-sm text-slate-700 sm:col-span-4">{project.description}</p>}
         </CardContent>
       </Card>
+
+      {updates.length > 0 && (
+        <Card>
+          <CardHeader><CardTitle>Project updates</CardTitle><CardDescription>Status updates your project team has shared with you.</CardDescription></CardHeader>
+          <CardContent><ol className="space-y-3">{serialize(updates).map((u, i) => <li key={u.id}><StatusUpdateCard u={u} compact={i > 0} /></li>)}</ol></CardContent>
+        </Card>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
