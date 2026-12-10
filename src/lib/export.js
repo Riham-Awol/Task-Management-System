@@ -93,6 +93,12 @@ function pdfBuffer(build, opts = {}, footer) {
 const PDF_SUBS = { "→": "->", "←": "<-", "−": "-", "≈": "~", "≤": "<=", "≥": ">=", "✓": "Yes", "✗": "No" };
 const pdfText = (v) => (v == null ? "" : String(v).replace(/[→←−≈≤≥✓✗]/g, (c) => PDF_SUBS[c]));
 
+const FIGURE = /^[-+]?[\d.,]+\s?(%|h|d|x|days?|hrs?)?$/i;
+const isFigureColumn = (vals) => {
+  const filled = vals.filter((v) => v !== "" && v !== "—" && v !== "-");
+  return filled.length > 0 && filled.every((v) => FIGURE.test(String(v)));
+};
+
 const fmtNum = (v) => (typeof v === "number" ? v.toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 }) : pdfText(v));
 
 export function reportToPDF(report, { color = "#76243f" } = {}) {
@@ -113,29 +119,44 @@ export function reportToPDF(report, { color = "#76243f" } = {}) {
       }
       // Table
       const cols = report.columns;
+      const cells = report.rows.map((r) => cols.map((c) => fmtNum(r[c.key])));
+      // Text columns that only ever hold figures (e.g. "23.6%", "4.2 d", "—") read better right-aligned.
+      const align = cols.map((c, i) => (c.type !== "text" || isFigureColumn(cells.map((row) => row[i])) ? "right" : "left"));
       const weights = cols.map((c) => (["reasons", "why", "project", "milestone", "employee"].includes(c.key) ? 2.2 : c.type === "text" ? 1.2 : 1));
       const totalW = weights.reduce((a, b) => a + b, 0);
       const widths = weights.map((w) => (w / totalW) * W);
-      const drawRow = (cells, bold, fill) => {
+      const PAD = 4; // per side, so neighbouring columns are always 8pt apart
+      const header = cols.map((c) => pdfText(c.label));
+      const rowHeight = (row, bold) => {
         doc.font(bold ? "Helvetica-Bold" : "Helvetica").fontSize(7);
-        const heights = cells.map((c, i) => doc.heightOfString(String(c ?? ""), { width: widths[i] - 4 }));
-        const h = Math.max(...heights, 8) + 4;
-        if (doc.y + h > doc.page.height - 52) doc.addPage();
+        return Math.max(...row.map((c, i) => doc.heightOfString(String(c ?? ""), { width: widths[i] - PAD * 2 })), 8) + 6;
+      };
+      const drawRow = (row, bold, fill) => {
+        const h = rowHeight(row, bold);
+        doc.font(bold ? "Helvetica-Bold" : "Helvetica").fontSize(7);
         const y = doc.y;
         if (fill) doc.rect(40, y, W, h).fill(fill);
         let x = 40;
-        cells.forEach((c, i) => {
-          doc.fillColor("#0f172a").text(String(c ?? ""), x + 2, y + 2, { width: widths[i] - 4, align: cols[i].type === "text" ? "left" : "right" });
+        row.forEach((c, i) => {
+          doc.fillColor("#0f172a").text(String(c ?? ""), x + PAD, y + 3, { width: widths[i] - PAD * 2, align: align[i] });
           x += widths[i];
         });
         doc.y = y + h;
         doc.moveTo(40, doc.y).lineTo(40 + W, doc.y).strokeColor("#e2e8f0").lineWidth(0.5).stroke();
       };
-      drawRow(cols.map((c) => pdfText(c.label)), true, "#eef2ff");
+      const drawHeader = () => drawRow(header, true, "#eef2ff");
+      drawHeader();
       if (!report.rows.length) {
         doc.moveDown().font("Helvetica-Oblique").fontSize(9).fillColor("#64748b").text("No records match these filters.", 40);
       }
-      report.rows.forEach((r, idx) => drawRow(cols.map((c) => fmtNum(r[c.key])), false, idx % 2 ? "#f8fafc" : null));
+      cells.forEach((row, idx) => {
+        // New page: repeat the column headings so later pages stay readable.
+        if (doc.y + rowHeight(row) > doc.page.height - 52) {
+          doc.addPage();
+          drawHeader();
+        }
+        drawRow(row, false, idx % 2 ? "#f8fafc" : null);
+      });
       if (report.note) {
         doc.moveDown().font("Helvetica-Oblique").fontSize(8).fillColor("#64748b").text(pdfText(report.note), 40, doc.y, { width: W });
       }
@@ -181,7 +202,11 @@ export function invoiceToPDF({ invoice, org, client, project, paid }) {
       const yy = doc.y;
       doc.font(header ? "Helvetica-Bold" : "Helvetica").fontSize(9);
       const h = Math.max(...cells.map((c, i) => doc.heightOfString(pdfText(c), { width: cols[i].w - 6 }))) + 8;
-      if (yy + h > doc.page.height - 120) doc.addPage();
+      if (yy + h > doc.page.height - 120) {
+        doc.addPage();
+        if (!header) row(cols.map((c) => c.l), true); // repeat headings on the new page
+      }
+      doc.font(header ? "Helvetica-Bold" : "Helvetica").fontSize(9);
       const top = doc.y;
       if (header) doc.rect(40, top, 515, h).fill("#eef2ff");
       let x = 40;
