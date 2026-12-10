@@ -140,13 +140,13 @@ Compose starts PostgreSQL, the app (it applies migrations on start) and a jobs r
 
 1. Create a Postgres database, for example on Neon or Supabase. Note two connection strings: the pooled one and the direct (non-pooled) one.
 2. Create a Supabase Storage bucket, for example `taskflow`, and keep it **private**. Downloads always go through the app's permission checks.
-3. Import the repository in Vercel. The framework preset is Next.js; `vercel.json` sets the build command to `npm run vercel-build`, which applies migrations before building.
+3. Import the repository in Vercel. The framework preset is Next.js; `vercel.json` sets the build command to `npm run vercel-build` (`scripts/vercel-build.sh`), which applies migrations before building. Connecting Neon from Vercel's Storage tab sets the database variables for you; leave its Connection Name empty so the variable is named `DATABASE_URL`, and remove any other database integration (such as Prisma Postgres) first.
 4. Set these environment variables for Production (and Preview if you use it):
 
    | Variable | Value |
    |---|---|
    | `DATABASE_URL` | pooled connection string (Neon: add `?sslmode=require`; Supabase pooler: add `?pgbouncer=true`) |
-   | `DIRECT_URL` | direct connection string, used by migrations |
+   | `DIRECT_URL` | direct connection string, used by migrations. Optional: if unset, the build uses `DATABASE_URL_UNPOOLED`, `POSTGRES_URL_NON_POOLING` or `DATABASE_URL`, which the Neon integration creates |
    | `APP_URL` | your site URL, e.g. `https://taskflow.example.vercel.app` |
    | `ENCRYPTION_KEY` | output of `openssl rand -base64 32`; keep it stable, or two-factor secrets become unreadable |
    | `CRON_SECRET` | a long random string; Vercel Cron sends it automatically |
