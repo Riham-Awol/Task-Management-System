@@ -1,4 +1,5 @@
 import PDFDocument from "pdfkit";
+import { PDF_LOGO } from "@/lib/pdf-logo";
 import writeXlsxFile from "write-excel-file/node";
 
 // ───────── CSV ─────────
@@ -36,31 +37,78 @@ export async function reportToXLSX(report) {
 }
 
 // ───────── PDF ─────────
-function pdfBuffer(build, opts = {}) {
+let logoBuf;
+const docLogos = new WeakMap();
+// openImage once per document so every page references a single embedded copy.
+const logo = (doc) => {
+  if (!docLogos.has(doc)) docLogos.set(doc, doc.openImage((logoBuf ||= Buffer.from(PDF_LOGO.base64, "base64"))));
+  return docLogos.get(doc);
+};
+
+/** Draw the TaskFlow logo `h` points tall at (x, y). Returns its width. */
+export function drawLogo(doc, x, y, h) {
+  const w = (PDF_LOGO.width / PDF_LOGO.height) * h;
+  doc.image(logo(doc), x, y, { width: w, height: h });
+  return w;
+}
+
+/** Footer on every page: optional label on the left, small logo + page count on the right. */
+function drawFooters(doc, label) {
+  const { start, count } = doc.bufferedPageRange();
+  for (let i = start; i < start + count; i++) {
+    doc.switchToPage(i);
+    const bottom = doc.page.margins.bottom;
+    doc.page.margins.bottom = 0; // writing inside the margin must not add a page
+    const y = doc.page.height - 28;
+    const right = doc.page.width - 40;
+    doc.moveTo(40, y - 8).lineTo(right, y - 8).strokeColor("#e2e8f0").lineWidth(0.5).stroke();
+    doc.font("Helvetica").fontSize(7).fillColor("#94a3b8");
+    if (label) doc.text(label, 40, y, { width: 300, lineBreak: false });
+    const pageTxt = `Page ${i - start + 1} of ${count}`;
+    const tw = doc.widthOfString(pageTxt);
+    doc.text(pageTxt, right - tw, y, { lineBreak: false });
+    drawLogo(doc, right - tw - 12 - (PDF_LOGO.width / PDF_LOGO.height) * 10, y - 2, 10);
+    doc.page.margins.bottom = bottom;
+  }
+}
+
+function pdfBuffer(build, opts = {}, footer) {
   return new Promise((resolve, reject) => {
-    const doc = new PDFDocument({ size: "A4", margin: 40, ...opts });
+    const doc = new PDFDocument({ size: "A4", margins: { top: 40, left: 40, right: 40, bottom: 52 }, bufferPages: true, info: { Creator: "TaskFlow", Producer: "TaskFlow" }, ...opts });
     const chunks = [];
     doc.on("data", (c) => chunks.push(c));
     doc.on("end", () => resolve(Buffer.concat(chunks)));
     doc.on("error", reject);
-    build(doc);
-    doc.end();
+    try {
+      build(doc);
+      drawFooters(doc, footer);
+      doc.end();
+    } catch (e) {
+      reject(e);
+    }
   });
 }
 
-const fmtNum = (v) => (typeof v === "number" ? v.toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 }) : v ?? "");
+// PDFKit's built-in Helvetica only covers WinAnsi; swap common symbols it can't draw.
+const PDF_SUBS = { "→": "->", "←": "<-", "−": "-", "≈": "~", "≤": "<=", "≥": ">=", "✓": "Yes", "✗": "No" };
+const pdfText = (v) => (v == null ? "" : String(v).replace(/[→←−≈≤≥✓✗]/g, (c) => PDF_SUBS[c]));
+
+const fmtNum = (v) => (typeof v === "number" ? v.toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 }) : pdfText(v));
 
 export function reportToPDF(report, { color = "#76243f" } = {}) {
   return pdfBuffer(
     (doc) => {
       const W = doc.page.width - 80;
-      doc.fillColor(color).fontSize(18).font("Helvetica-Bold").text(report.title);
-      doc.fillColor("#64748b").fontSize(9).font("Helvetica").text(`${report.subtitle || ""} · generated ${new Date(report.generatedAt || Date.now()).toISOString().slice(0, 16).replace("T", " ")} UTC`);
+      drawLogo(doc, 40, 34, 24);
+      doc.rect(40, 66, W, 2).fill(color);
+      doc.y = 80;
+      doc.fillColor(color).fontSize(18).font("Helvetica-Bold").text(pdfText(report.title), 40);
+      doc.fillColor("#64748b").fontSize(9).font("Helvetica").text(`${pdfText(report.subtitle)} · generated ${new Date(report.generatedAt || Date.now()).toISOString().slice(0, 16).replace("T", " ")} UTC`);
       doc.moveDown(0.8);
       if (report.summary?.length) {
         doc.fillColor("#0f172a").fontSize(10).font("Helvetica-Bold").text("Summary");
         doc.font("Helvetica").fontSize(9);
-        for (const s of report.summary) doc.text(`${s.label}: ${fmtNum(s.value)}`);
+        for (const s of report.summary) doc.text(`${pdfText(s.label)}: ${fmtNum(s.value)}`);
         doc.moveDown(0.6);
       }
       // Table
@@ -72,7 +120,7 @@ export function reportToPDF(report, { color = "#76243f" } = {}) {
         doc.font(bold ? "Helvetica-Bold" : "Helvetica").fontSize(7);
         const heights = cells.map((c, i) => doc.heightOfString(String(c ?? ""), { width: widths[i] - 4 }));
         const h = Math.max(...heights, 8) + 4;
-        if (doc.y + h > doc.page.height - 40) doc.addPage();
+        if (doc.y + h > doc.page.height - 52) doc.addPage();
         const y = doc.y;
         if (fill) doc.rect(40, y, W, h).fill(fill);
         let x = 40;
@@ -83,16 +131,17 @@ export function reportToPDF(report, { color = "#76243f" } = {}) {
         doc.y = y + h;
         doc.moveTo(40, doc.y).lineTo(40 + W, doc.y).strokeColor("#e2e8f0").lineWidth(0.5).stroke();
       };
-      drawRow(cols.map((c) => c.label), true, "#eef2ff");
+      drawRow(cols.map((c) => pdfText(c.label)), true, "#eef2ff");
       if (!report.rows.length) {
         doc.moveDown().font("Helvetica-Oblique").fontSize(9).fillColor("#64748b").text("No records match these filters.", 40);
       }
       report.rows.forEach((r, idx) => drawRow(cols.map((c) => fmtNum(r[c.key])), false, idx % 2 ? "#f8fafc" : null));
       if (report.note) {
-        doc.moveDown().font("Helvetica-Oblique").fontSize(8).fillColor("#64748b").text(report.note, 40, doc.y, { width: W });
+        doc.moveDown().font("Helvetica-Oblique").fontSize(8).fillColor("#64748b").text(pdfText(report.note), 40, doc.y, { width: W });
       }
     },
-    { layout: report.columns.length > 7 ? "landscape" : "portrait" },
+    { layout: report.columns.length > 7 ? "landscape" : "portrait", info: { Title: report.title, Creator: "TaskFlow", Producer: "TaskFlow" } },
+    `${report.title} · TaskFlow`,
   );
 }
 
@@ -131,13 +180,13 @@ export function invoiceToPDF({ invoice, org, client, project, paid }) {
     const row = (cells, header) => {
       const yy = doc.y;
       doc.font(header ? "Helvetica-Bold" : "Helvetica").fontSize(9);
-      const h = Math.max(...cells.map((c, i) => doc.heightOfString(String(c), { width: cols[i].w - 6 }))) + 8;
+      const h = Math.max(...cells.map((c, i) => doc.heightOfString(pdfText(c), { width: cols[i].w - 6 }))) + 8;
       if (yy + h > doc.page.height - 120) doc.addPage();
       const top = doc.y;
       if (header) doc.rect(40, top, 515, h).fill("#eef2ff");
       let x = 40;
       cells.forEach((c, i) => {
-        doc.fillColor("#0f172a").text(String(c), x + 3, top + 4, { width: cols[i].w - 6, align: cols[i].a });
+        doc.fillColor("#0f172a").text(pdfText(c), x + 3, top + 4, { width: cols[i].w - 6, align: cols[i].a });
         x += cols[i].w;
       });
       doc.y = top + h;
@@ -156,7 +205,7 @@ export function invoiceToPDF({ invoice, org, client, project, paid }) {
       ty += bold ? 16 : 13;
     }
     doc.y = ty + 10;
-    if (invoice.notes) { doc.font("Helvetica-Bold").fontSize(9).fillColor("#64748b").text("Notes", 40); doc.font("Helvetica").fillColor("#0f172a").text(invoice.notes, 40, doc.y, { width: 515 }); doc.moveDown(); }
-    if (invoice.terms) { doc.font("Helvetica-Bold").fontSize(9).fillColor("#64748b").text("Terms", 40); doc.font("Helvetica").fillColor("#0f172a").text(invoice.terms, 40, doc.y, { width: 515 }); }
-  });
+    if (invoice.notes) { doc.font("Helvetica-Bold").fontSize(9).fillColor("#64748b").text("Notes", 40); doc.font("Helvetica").fillColor("#0f172a").text(pdfText(invoice.notes), 40, doc.y, { width: 515 }); doc.moveDown(); }
+    if (invoice.terms) { doc.font("Helvetica-Bold").fontSize(9).fillColor("#64748b").text("Terms", 40); doc.font("Helvetica").fillColor("#0f172a").text(pdfText(invoice.terms), 40, doc.y, { width: 515 }); }
+  }, { info: { Title: `Invoice ${invoice.number}`, Author: org.name, Creator: "TaskFlow", Producer: "TaskFlow" } }, `Invoice ${invoice.number} · ${org.name} · issued with TaskFlow`);
 }
