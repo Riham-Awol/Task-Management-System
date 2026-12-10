@@ -36,7 +36,7 @@ export default async function PortalHome({ params }) {
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
           {projects.map((p) => (
-            <Link key={p.id} href={`/portal/${ctx.org.slug}/projects/${p.id}`}>
+            <Link key={p.id} href={`/portal/${ctx.org.slug}/projects/${p.id}`} className="block min-w-0">
               <Card className="group h-full transition duration-300 hover:-translate-y-1 hover:shadow-[0_24px_48px_-28px_rgba(118,36,63,0.45)]">
                 <CardContent className="space-y-3 p-5">
                   <div className="flex items-start justify-between gap-2">

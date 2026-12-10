@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { getPortalContext } from "@/lib/portal-context";
 import { TopbarControls } from "@/components/app/topbar";
 import { PortalNav } from "./nav";
+import { BrandLogo } from "@/components/ui/brand";
 
 export const metadata = { title: { default: "Client portal", template: "%s · Client portal" } };
 
@@ -24,13 +25,21 @@ export default async function PortalLayout({ children, params }) {
             <div className="absolute -right-10 -top-16 size-48 rounded-full bg-[#2b4466]/70 blur-[70px]" />
           </div>
           <div className="relative flex flex-wrap items-center gap-x-6 gap-y-3 px-4 py-3 sm:px-5">
-            <Link href={base} className="flex min-w-0 items-center gap-2.5 font-bold">
-              {ctx.org.logoUrl ? <img src={ctx.org.logoUrl} alt="" className="size-9 rounded-xl bg-white object-contain" /> : <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-linear-to-br from-primary to-[#a33a5e] text-base shadow-lg shadow-primary/40">{ctx.org.name[0]}</span>}
-              <span className="truncate">{ctx.org.name}</span>
-              <span className="hidden rounded-full border border-white/15 bg-white/5 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#e58aa4] sm:inline">Client portal</span>
-            </Link>
-            <div className="order-3 w-full sm:order-none sm:w-auto"><PortalNav base={base} /></div>
-            <div className="ml-auto">
+            <div className="flex min-w-0 flex-1 items-center gap-2.5 sm:gap-3 xl:flex-none">
+              <Link href="/orgs" className="inline-flex shrink-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40" aria-label="TaskFlow: your workspaces" title="Your workspaces">
+                <BrandLogo tone="dark" size="sm" wordClassName="hidden lg:block" />
+              </Link>
+              <span className="hidden h-7 w-px shrink-0 bg-white/15 sm:block" aria-hidden />
+              <Link href={base} className="flex min-w-0 items-center gap-2.5 font-bold" title={ctx.org.name}>
+                {ctx.org.logoUrl ? <img src={ctx.org.logoUrl} alt="" className="size-9 shrink-0 rounded-xl bg-white object-contain" /> : <span className="grid size-9 shrink-0 place-items-center rounded-xl text-base shadow-lg shadow-black/30" style={{ background: ctx.org.primaryColor }}>{ctx.org.name[0]}</span>}
+                <span className="min-w-0 max-[359px]:sr-only">
+                  <span className="block truncate leading-tight">{ctx.org.name}</span>
+                  <span className="block truncate whitespace-nowrap text-[10px] font-semibold uppercase tracking-[0.06em] text-[#e58aa4] sm:tracking-[0.14em]">Client portal</span>
+                </span>
+              </Link>
+            </div>
+            <div className="order-3 w-full min-w-0 xl:order-none xl:w-auto"><PortalNav base={base} /></div>
+            <div className="ml-auto shrink-0">
               <TopbarControls org={org} basePath={base} unread={unread}
                 user={{ name: ctx.user.name, email: ctx.user.email, avatarColor: ctx.user.avatarColor, isSuperAdmin: ctx.user.isSuperAdmin }}
                 orgs={orgs.map((m) => ({ name: m.org.name, slug: m.org.slug, isClient: m.role.isClient }))} />
