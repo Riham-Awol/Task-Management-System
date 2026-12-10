@@ -4,6 +4,8 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { EntityForm } from "@/components/forms/entity-form";
 import { Alert } from "@/components/ui/misc";
+import { KeyRound, MailCheck } from "lucide-react";
+import { StatusPanel, authPrimaryBtn } from "./dark-panel";
 import { loginAction, mfaLoginAction, registerAction, forgotPasswordAction, resetPasswordAction } from "@/server/actions/auth";
 import { loginSchema, mfaCodeSchema, registerSchema, forgotSchema, resetSchema } from "@/lib/validation";
 
@@ -69,9 +71,23 @@ export function RegisterForm({ inviteToken, email, orgName }) {
 
 export function ForgotForm() {
   const [msg, setMsg] = useState(null);
-  if (msg) return <Alert tone="green" title="Check your email">{msg}</Alert>;
+  if (msg) {
+    return (
+      <div>
+        <StatusPanel icon={MailCheck} tone="good" eyebrow="Account recovery" title="Check your" highlight="email.">{msg} The link works once and expires after an hour.</StatusPanel>
+        <Link href="/login" className={`mt-5 ${authPrimaryBtn}`}>Back to sign in</Link>
+        <p className="mt-3 text-center text-xs text-muted-foreground">Nothing arrived? Check your spam folder, or <button type="button" onClick={() => setMsg(null)} className="text-primary hover:underline">try another email</button>.</p>
+      </div>
+    );
+  }
   return (
-    <EntityForm variant="auth" schema={forgotSchema} defaultValues={{ email: "" }} fields={[{ name: "email", label: "Email", type: "email", col: 2 }]} action={forgotPasswordAction} submitLabel="Send reset link" successMessage={null} onSuccess={(d) => setMsg(d.message)} />
+    <div>
+      <StatusPanel icon={KeyRound} eyebrow="Account recovery" title="Forgot your" highlight="password?">Enter your account email and we&apos;ll send you a link to choose a new one.</StatusPanel>
+      <div className="mt-5">
+        <EntityForm variant="auth" schema={forgotSchema} defaultValues={{ email: "" }} fields={[{ name: "email", label: "Email", type: "email", col: 2, autoComplete: "email" }]} action={forgotPasswordAction} submitLabel="Send reset link" successMessage={null} onSuccess={(d) => setMsg(d.message)} />
+      </div>
+      <p className="mt-4 text-center text-sm"><Link className="text-primary hover:underline" href="/login">Back to sign in</Link></p>
+    </div>
   );
 }
 

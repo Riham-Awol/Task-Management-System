@@ -2,24 +2,13 @@ import Link from "next/link";
 import { CircleAlert, MailCheck, MailQuestion, Send } from "lucide-react";
 import { verifyEmail } from "@/server/auth";
 import { getCurrentUser } from "@/lib/auth/session";
-import { DarkPanel } from "../dark-panel";
+import { StatusPanel, authPrimaryBtn as primaryBtn, authOutlineBtn as outlineBtn } from "../dark-panel";
 import { ResendVerification } from "./resend";
 
 export const metadata = { title: "Verify email" };
 
-const primaryBtn = "inline-flex h-11 w-full items-center justify-center rounded-full bg-primary px-5 text-sm font-medium text-white shadow-[0_10px_24px_-10px_rgba(118,36,63,0.8)] transition hover:brightness-110";
-const outlineBtn = "inline-flex h-11 w-full items-center justify-center rounded-full border px-5 text-sm font-medium text-navy transition hover:bg-slate-50";
-
-function Panel({ icon: Icon, tone = "brand", eyebrow = "Email verification", title, highlight, children }) {
-  const ring = tone === "good" ? "text-[#7be08c]" : tone === "bad" ? "text-[#ff9aa8]" : "text-[#e58aa4]";
-  return (
-    <DarkPanel>
-      <span className="grid size-11 place-items-center rounded-2xl border border-white/10 bg-white/[0.08]"><Icon className={`size-5 ${ring}`} /></span>
-      <div className="mt-4 text-xs font-semibold uppercase tracking-[0.18em] text-[#e58aa4]">{eyebrow}</div>
-      <h1 className="mt-1 text-2xl font-bold leading-tight tracking-tight">{title} {highlight && <span className="lp-gradient-text">{highlight}</span>}</h1>
-      <div className="mt-2 text-sm text-white/65">{children}</div>
-    </DarkPanel>
-  );
+function Panel(props) {
+  return <StatusPanel eyebrow="Email verification" {...props} />;
 }
 
 export default async function VerifyPage({ searchParams }) {

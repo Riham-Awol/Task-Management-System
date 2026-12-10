@@ -36,6 +36,14 @@ async function consumeToken(token, type) {
   return row;
 }
 
+/** Check a password-reset link without using it up, so the page can say up front whether it still works. */
+export async function peekResetToken(token) {
+  if (!token) return null;
+  const row = await prisma.verificationToken.findUnique({ where: { tokenHash: sha256(String(token)) }, include: { user: { select: { email: true } } } });
+  if (!row || row.type !== "PASSWORD_RESET" || row.usedAt || row.expiresAt < new Date()) return null;
+  return { email: row.user.email, expiresAt: row.expiresAt };
+}
+
 // Password accepted, second factor pending: a 5-minute single-use challenge.
 export async function issueMfaChallenge(userId) {
   return issueToken(userId, "MFA_LOGIN", 5 / 60);
