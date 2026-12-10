@@ -95,3 +95,18 @@
   .lp-reveal { opacity: 1; transform: none; transition: none; }
   html { scroll-behavior: auto !important; }
 }
+
+/* Hero: scattered papers fly into an organized board, then loosen again. */
+@keyframes lp-organize {
+  0%, 10% { transform: translate3d(calc(var(--sx) * var(--k)), calc(var(--sy) * var(--k)), calc(var(--sz) * 1px)) rotate(var(--sr)); }
+  34%, 80% { transform: translate3d(calc(var(--ox) * var(--k)), calc(var(--oy) * var(--k)), 0) rotate(0deg); }
+  100% { transform: translate3d(calc(var(--sx) * var(--k)), calc(var(--sy) * var(--k)), calc(var(--sz) * 1px)) rotate(var(--sr)); }
+}
+@keyframes lp-board-in { 0%, 18% { opacity: 0; transform: scale(.96); } 34%, 80% { opacity: 1; transform: none; } 96%, 100% { opacity: 0; transform: scale(.96); } }
+@keyframes lp-badge-in { 0%, 36% { opacity: 0; transform: translateY(10px) scale(.9); } 44%, 78% { opacity: 1; transform: none; } 86%, 100% { opacity: 0; transform: translateY(10px) scale(.9); } }
+.lp-paper { transform: translate3d(calc(var(--ox) * var(--k)), calc(var(--oy) * var(--k)), 0); animation: lp-organize 9s cubic-bezier(.65,0,.25,1) infinite; animation-delay: var(--d, 0s); }
+.lp-board-in { animation: lp-board-in 9s ease-in-out infinite; }
+.lp-badge-in { animation: lp-badge-in 9s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .lp-paper, .lp-board-in, .lp-badge-in { animation: none !important; }
+}

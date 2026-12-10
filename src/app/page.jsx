@@ -3,9 +3,11 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import {
   ArrowRight, CheckCircle2, BarChart3, Wallet, ShieldCheck, Users, KanbanSquare, Building2, Lock, KeyRound,
-  FileLock2, Fingerprint, ListChecks, CalendarDays, Rows3, GanttChart, LayoutList, Timer, Flag, Sparkles,
+  FileLock2, Fingerprint, ListChecks, Timer, Flag,
 } from "lucide-react";
 import { Tilt, Reveal, StickyNav } from "@/components/landing/motion";
+import { HeroPapers } from "@/components/landing/hero-papers";
+import { ViewsCarousel } from "@/components/landing/views-carousel";
 
 export const metadata = {
   title: { absolute: "TaskFlow · Projects, tasks and finance for software teams" },
@@ -19,15 +21,6 @@ const FEATURES = [
   { icon: Users, t: "Accountability", d: "Assignment history, completion evidence and delay explanations. No rankings, no surveillance." },
   { icon: ShieldCheck, t: "Secure multi-tenancy", d: "Strict organization isolation, granular roles and a hash-chained, append-only audit trail." },
   { icon: Building2, t: "Client portal", d: "Clients follow progress, approve milestones and see their invoices, and nothing internal." },
-];
-
-const VIEWS = [
-  { icon: KanbanSquare, name: "Board", kind: "board" },
-  { icon: LayoutList, name: "List", kind: "list" },
-  { icon: CalendarDays, name: "Calendar", kind: "calendar" },
-  { icon: Rows3, name: "Timeline", kind: "timeline" },
-  { icon: GanttChart, name: "Gantt", kind: "gantt" },
-  { icon: Users, name: "Team", kind: "team" },
 ];
 
 const STEPS = [
@@ -68,7 +61,7 @@ export default async function Home() {
       </StickyNav>
 
       {/* ── Hero ─────────────────────────────────────────────── */}
-      <section className="relative isolate overflow-hidden bg-[#0e1a2b] pb-24 pt-32 text-white sm:pt-40">
+      <section className="relative isolate overflow-hidden bg-[#0e1a2b] pb-20 pt-24 text-white sm:pt-28 lg:pb-24">
         <div className="pointer-events-none absolute inset-0 -z-10" aria-hidden>
           <div className="lp-pulse absolute -left-40 top-10 size-[34rem] rounded-full bg-primary/50 blur-[120px]" />
           <div className="lp-pulse absolute -right-32 top-40 size-[30rem] rounded-full bg-[#2b4466]/70 blur-[110px] [animation-delay:-2s]" />
@@ -77,15 +70,10 @@ export default async function Home() {
           </div>
         </div>
 
-        <div className="mx-auto grid max-w-7xl items-center gap-16 px-5 sm:px-8 lg:grid-cols-[1.05fr_1fr]">
+        <div className="mx-auto grid max-w-7xl items-center gap-14 px-5 sm:px-8 lg:grid-cols-[1.05fr_1fr] lg:gap-10">
           <div>
-            <Reveal>
-              <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3.5 py-1.5 text-xs font-medium text-white/80 backdrop-blur">
-                <Sparkles className="size-3.5 text-[#f4b6c6]" /> Built for software companies, agencies and delivery teams
-              </span>
-            </Reveal>
             <Reveal delay={80}>
-              <h1 className="mt-6 text-4xl font-bold leading-[1.05] tracking-tight sm:text-6xl lg:text-[4.1rem]">
+              <h1 className="text-4xl font-bold leading-[1.05] tracking-tight sm:text-6xl lg:text-[4.1rem]">
                 Run every project.<br />
                 <span className="lp-gradient-text">Work, money and accountability</span><br />
                 in one place.
@@ -112,7 +100,7 @@ export default async function Home() {
           </div>
 
           <Reveal delay={200}>
-            <HeroScene />
+            <div className="pb-6 pt-4 lg:pt-0"><HeroPapers /></div>
           </Reveal>
         </div>
       </section>
@@ -142,23 +130,7 @@ export default async function Home() {
       <section id="views" className="relative scroll-mt-20 overflow-hidden bg-white py-24 sm:py-32">
         <div className="mx-auto max-w-7xl px-5 sm:px-8">
           <SectionHead eyebrow="Views" title="See the same work six ways" text="Switch between board, list, calendar, timeline, Gantt and team workload without losing your filters." />
-          <div className="relative mx-auto mt-10 h-[340px] max-w-4xl [perspective:1300px] sm:h-[380px]">
-            <div className="absolute inset-0 [transform-style:preserve-3d] [transform:rotateX(-10deg)]">
-            <div className="lp-carousel absolute left-1/2 top-1/2 -ml-[120px] -mt-[110px] h-[220px] w-[240px]" style={{ "--radius": "265px" }}>
-              {VIEWS.map((v, i) => (
-                <div key={v.name} className="absolute inset-0 [backface-visibility:hidden]" style={{ transform: `rotateY(${i * 60}deg) translateZ(265px)` }}>
-                  <ViewCard view={v} />
-                </div>
-              ))}
-            </div>
-            </div>
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 mx-auto h-10 w-2/3 rounded-[100%] bg-navy/15 blur-2xl" aria-hidden />
-          </div>
-          <div className="flex flex-wrap justify-center gap-2">
-            {VIEWS.map((v) => (
-              <span key={v.name} className="inline-flex items-center gap-1.5 rounded-full border bg-white px-3.5 py-1.5 text-sm font-medium text-navy shadow-xs"><v.icon className="size-4 text-primary" />{v.name}</span>
-            ))}
-          </div>
+          <ViewsCarousel />
         </div>
       </section>
 
@@ -289,94 +261,6 @@ function IconCube({ icon: Icon }) {
       <div className="absolute inset-0 translate-x-1.5 translate-y-1.5 rounded-2xl bg-navy/15" aria-hidden />
       <div className="relative grid size-14 place-items-center rounded-2xl bg-linear-to-br from-primary to-[#a33a5e] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.35)] transition-transform duration-500 group-hover:-translate-y-1 group-hover:rotate-[-6deg]">
         <Icon className="size-6" />
-      </div>
-    </div>
-  );
-}
-
-/** Decorative 3D product scene. Illustrative only; it shows no real data. */
-function HeroScene() {
-  const cols = [
-    { name: "To do", cards: [["Design login flow", 60], ["API rate limits", 40]] },
-    { name: "In progress", cards: [["Checkout page", 75], ["Invoice PDF", 50], ["Release notes", 30]] },
-    { name: "Done", cards: [["Onboarding", 100], ["Sprint review", 100]] },
-  ];
-  return (
-    <Tilt max={14} base={{ x: 14, y: -18 }} className="mx-auto mt-6 w-full max-w-[560px] px-2 pt-10 pb-8 sm:mt-0 sm:px-0 sm:py-0" >
-      <div className="relative [transform-style:preserve-3d]" aria-hidden>
-        {/* Back glow plate */}
-        <div className="absolute inset-6 rounded-[2rem] bg-primary/40 blur-3xl [transform:translateZ(-80px)]" />
-
-        {/* Board window */}
-        <div className="relative rounded-[1.6rem] border border-white/15 bg-white/95 p-4 text-navy shadow-[0_40px_80px_-20px_rgba(0,0,0,0.6)] [transform-style:preserve-3d]">
-          <div className="mb-4 flex items-center gap-1.5">
-            <span className="size-2.5 rounded-full bg-[#f87171]" /><span className="size-2.5 rounded-full bg-[#fbbf24]" /><span className="size-2.5 rounded-full bg-[#34d399]" />
-            <span className="ml-3 h-5 flex-1 rounded-full bg-muted" />
-          </div>
-          <div className="grid grid-cols-3 gap-3">
-            {cols.map((c, ci) => (
-              <div key={c.name} className="rounded-2xl bg-muted/80 p-2.5">
-                <div className="mb-2 flex items-center justify-between px-1 text-[11px] font-semibold text-navy/70"><span>{c.name}</span><span className="rounded-full bg-white px-1.5">{c.cards.length}</span></div>
-                <div className="space-y-2">
-                  {c.cards.map(([t, p]) => (
-                    <div key={t} className={`rounded-xl p-2.5 shadow-sm ${ci === 1 && p === 75 ? "bg-linear-to-br from-primary to-[#a33a5e] text-white" : "bg-white"}`}>
-                      <div className="text-[11px] font-semibold leading-tight">{t}</div>
-                      <div className={`mt-2 h-1.5 rounded-full ${ci === 1 && p === 75 ? "bg-white/30" : "bg-muted"}`}>
-                        <div className={`h-full rounded-full ${p === 100 ? "bg-[#0aac23]" : ci === 1 && p === 75 ? "bg-white" : "bg-primary"}`} style={{ width: `${p}%` }} />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Floating: progress */}
-        <div className="lp-float absolute -top-12 left-0 w-40 sm:-left-14 sm:-top-8 sm:w-44 rounded-2xl border border-white/60 bg-white p-3.5 text-navy shadow-2xl sm:-left-14" style={{ "--z": "90px", "--r": "-4deg" }}>
-          <div className="flex items-center gap-3">
-            <svg viewBox="0 0 40 40" className="size-11 -rotate-90"><circle cx="20" cy="20" r="16" fill="none" stroke="#f1f3f6" strokeWidth="5" /><circle cx="20" cy="20" r="16" fill="none" stroke="#76243f" strokeWidth="5" strokeLinecap="round" strokeDasharray="72 101" /></svg>
-            <div><div className="text-[11px] text-muted-foreground">Sprint</div><div className="text-sm font-bold">On track</div></div>
-          </div>
-        </div>
-
-        {/* Floating: milestone approved */}
-        <div className="lp-float absolute -bottom-12 left-0 flex sm:-bottom-10 sm:-left-12 items-center gap-2.5 rounded-2xl bg-navy px-4 py-3 text-white shadow-2xl sm:-left-12" style={{ "--z": "120px", "--r": "3deg", animationDelay: "-2s" }}>
-          <span className="grid size-8 place-items-center rounded-full bg-[#0aac23]"><CheckCircle2 className="size-4" /></span>
-          <div><div className="text-[11px] text-white/60">Client portal</div><div className="text-sm font-semibold">Milestone approved</div></div>
-        </div>
-
-        {/* Floating: bars */}
-        <div className="lp-float absolute -top-14 right-0 w-36 sm:-right-10 sm:-top-12 sm:w-40 rounded-2xl border border-white/60 bg-white p-3.5 text-navy shadow-2xl sm:-right-10" style={{ "--z": "140px", "--r": "5deg", animationDelay: "-3.5s" }}>
-          <div className="text-[11px] font-semibold text-muted-foreground">Hours this week</div>
-          <div className="mt-2 flex h-14 items-end gap-1.5">
-            {[45, 70, 55, 90, 65].map((h, i) => <div key={i} className="lp-bar flex-1 rounded-t-md bg-linear-to-t from-primary to-[#d1648a]" style={{ height: `${h}%`, animationDelay: `${600 + i * 120}ms` }} />)}
-          </div>
-        </div>
-
-        {/* Floating: timer */}
-        <div className="lp-float absolute -bottom-10 right-0 hidden sm:flex sm:-bottom-8 sm:-right-8 items-center gap-2 rounded-full bg-white py-2 pl-2 pr-4 text-navy shadow-2xl sm:-right-8" style={{ "--z": "70px", animationDelay: "-1s" }}>
-          <span className="grid size-8 place-items-center rounded-full bg-primary text-white"><Timer className="size-4" /></span>
-          <span className="font-mono text-sm font-semibold tabular-nums">01:24:09</span>
-        </div>
-      </div>
-    </Tilt>
-  );
-}
-
-/** Mini illustration of one task view, used on the rotating carousel. */
-function ViewCard({ view }) {
-  const { icon: Icon, name, kind } = view;
-  return (
-    <div className="flex h-full flex-col rounded-3xl border border-border/60 bg-white p-4 shadow-[0_30px_60px_-30px_rgba(23,43,69,0.5)]">
-      <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-navy"><span className="grid size-7 place-items-center rounded-lg bg-primary/10 text-primary"><Icon className="size-4" /></span>{name}</div>
-      <div className="flex-1 rounded-2xl bg-muted/70 p-2.5" aria-hidden>
-        {kind === "board" && <div className="grid h-full grid-cols-3 gap-1.5">{[3, 2, 2].map((n, i) => <div key={i} className="space-y-1.5">{Array.from({ length: n }).map((_, j) => <div key={j} className={`h-7 rounded-md ${i === 1 && j === 0 ? "bg-primary" : "bg-white"}`} />)}</div>)}</div>}
-        {kind === "list" && <div className="space-y-1.5">{[80, 65, 90, 55, 70].map((w, i) => <div key={i} className="flex items-center gap-1.5"><span className={`size-3 rounded-full ${i === 2 ? "bg-primary" : "bg-white"}`} /><span className="h-3 rounded bg-white" style={{ width: `${w}%` }} /></div>)}</div>}
-        {kind === "calendar" && <div className="grid grid-cols-7 gap-1">{Array.from({ length: 28 }).map((_, i) => <div key={i} className={`aspect-square rounded ${[9, 15, 22].includes(i) ? "bg-primary" : i === 4 ? "bg-navy" : "bg-white"}`} />)}</div>}
-        {kind === "timeline" && <div className="space-y-2 pt-1">{[[0, 55], [20, 50], [40, 45], [10, 70]].map(([l, w], i) => <div key={i} className="relative h-4"><div className={`absolute h-4 rounded-full ${i === 1 ? "bg-primary" : "bg-navy/70"}`} style={{ left: `${l}%`, width: `${w}%` }} /></div>)}</div>}
-        {kind === "gantt" && <div className="space-y-1.5">{[[0, 30], [25, 35], [55, 25], [70, 30], [15, 40]].map(([l, w], i) => <div key={i} className="flex items-center gap-1.5"><span className="h-2.5 w-8 rounded bg-white" /><div className="relative h-3 flex-1"><div className={`absolute h-3 rounded ${i === 2 ? "bg-primary" : "bg-[#d1648a]/70"}`} style={{ left: `${l}%`, width: `${w}%` }} /></div></div>)}</div>}
-        {kind === "team" && <div className="flex h-full items-end gap-2 px-1">{[60, 85, 40, 70].map((h, i) => <div key={i} className="flex flex-1 flex-col items-center gap-1"><div className="w-full rounded-t-md bg-linear-to-t from-navy to-[#2b4466]" style={{ height: `${h}%` }}><div className="h-1/4 rounded-t-md bg-primary" /></div><span className="size-4 rounded-full bg-white" /></div>)}</div>}
       </div>
     </div>
   );
