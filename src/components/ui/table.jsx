@@ -2,7 +2,7 @@ import { cn } from "@/lib/utils";
 
 export function Table({ className, ...props }) {
   return (
-    <div className="w-full overflow-x-auto scrollbar-thin rounded-lg border bg-white">
+    <div className="w-full overflow-x-auto scrollbar-thin rounded-3xl border border-white bg-white shadow-[0_2px_4px_rgba(23,43,69,0.04),0_20px_40px_-30px_rgba(23,43,69,0.35)]">
       <table className={cn("w-full caption-bottom text-sm", className)} {...props} />
     </div>
   );

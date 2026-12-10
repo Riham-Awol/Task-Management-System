@@ -111,7 +111,6 @@ export function ViewsCarousel() {
           {playing ? <Pause className="size-4" /> : <Play className="size-4" />}
         </button>
       </div>
-      <p className="mt-3 text-center text-xs text-muted-foreground">Sample data for illustration. Click a view to bring it to the front.</p>
     </div>
   );
 }

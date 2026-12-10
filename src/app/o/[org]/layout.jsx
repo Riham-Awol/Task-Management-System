@@ -37,7 +37,7 @@ export default async function OrgLayout({ children, params }) {
           timer={timer ? serialize(timer) : null}
         />
         {ctx.org.isDemo && <div className="mx-3 mt-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-1.5 text-center text-xs text-amber-900 sm:mx-4 lg:mx-5">Demo workspace — every project, task and figure here is generated sample data.</div>}
-        <main className="mx-auto w-full max-w-[1440px] flex-1 px-3 py-5 sm:px-4 lg:px-5"><div className="min-h-full rounded-3xl bg-white/60 p-4 sm:p-6 lg:p-8">{children}</div></main>
+        <main className="mx-auto w-full max-w-[1440px] flex-1 px-3 py-5 sm:px-4 sm:py-6 lg:px-6"><div className="app-enter min-h-full">{children}</div></main>
       </Sidebar>
     </div>
   );

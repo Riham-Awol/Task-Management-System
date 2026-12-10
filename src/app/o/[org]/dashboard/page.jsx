@@ -5,7 +5,7 @@ import { pageCtx, dateParam, str, projectOptions } from "@/lib/page";
 import { dashboardData } from "@/server/analytics";
 import { DASHBOARD_WIDGETS, PROJECT_STATUSES } from "@/lib/constants";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { Stat, HeroStat, PageHeader, Progress, EmptyState } from "@/components/ui/misc";
+import { Stat, HeroStat, HeroBanner, Progress, EmptyState } from "@/components/ui/misc";
 import { FilterBar } from "@/components/app/filters";
 import { HealthBadge, TaskStatusBadge, MilestoneBadge } from "@/components/app/badges";
 import { ColumnChart, BarList, TrendChart } from "@/components/charts/charts";
@@ -30,20 +30,29 @@ export default async function DashboardPage({ params, searchParams }) {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Dashboard" description={`Welcome back, ${ctx.user.name.split(" ")[0]} · plan, prioritize and deliver with ${ctx.org.name}.`} actions={<>
-        {ctx.perms.has("project.create") && <Link href={`${base}/projects/new`} className={buttonVariants()}><Plus /> New project</Link>}
-        <WidgetPicker orgSlug={ctx.org.slug} enabled={[...enabled]} widgets={DASHBOARD_WIDGETS} />
-      </>} />
+      <HeroBanner
+        eyebrow={`Dashboard · ${ctx.org.name} · ${ctx.role.name}`}
+        title={`Welcome back, ${ctx.user.name.split(" ")[0]}.`}
+        highlight="Here's your work."
+        description="Plan, prioritize and deliver. Every number below is calculated from your projects and tasks."
+        actions={<>
+          {ctx.perms.has("project.create") && <Link href={`${base}/projects/new`} className={buttonVariants()}><Plus /> New project</Link>}
+          <WidgetPicker orgSlug={ctx.org.slug} enabled={[...enabled]} widgets={DASHBOARD_WIDGETS} />
+        </>}
+      >
+        {show("kpis") && (
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+            <HeroStat highlight label="Total tasks" value={d.kpis.totalTasks} hint="In projects you can see" href={`${base}/tasks`} />
+            <HeroStat label="Completed" value={d.kpis.completedTasks} hint={from || to ? "Completed in the selected period" : `of ${d.kpis.totalTasks} tasks`} />
+            <HeroStat label="Open" value={d.kpis.openTasks} hint="Not done or cancelled" href={`${base}/tasks?view=list`} />
+            <HeroStat label="Overdue" value={d.kpis.overdueTasks} hint={d.kpis.overdueTasks ? "Past their due date" : "Nothing overdue"} href={`${base}/tasks?due=overdue`} />
+          </div>
+        )}
+      </HeroBanner>
       <FilterBar filters={[{ name: "project", label: "Project", options: projects }, { name: "from", label: "From", type: "date" }, { name: "to", label: "To", type: "date" }]} />
 
       {show("kpis") && (
         <>
-          <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-            <HeroStat shade={0} label="Total tasks" value={d.kpis.totalTasks} hint="In projects you can see" href={`${base}/tasks`} />
-            <HeroStat shade={1} label="Completed" value={d.kpis.completedTasks} hint={from || to ? "Completed in the selected period" : `of ${d.kpis.totalTasks} tasks`} />
-            <HeroStat shade={2} label="Open" value={d.kpis.openTasks} hint="Not done or cancelled" href={`${base}/tasks?view=list`} />
-            <HeroStat shade={3} label="Overdue" value={d.kpis.overdueTasks} hint={d.kpis.overdueTasks ? "Past their due date" : "Nothing overdue"} href={`${base}/tasks?due=overdue`} />
-          </div>
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
             <Stat label="Active projects" value={d.kpis.activeProjects} icon={FolderKanban} href={`${base}/projects`} />
             <Stat label="Completed projects" value={d.kpis.completedProjects} icon={CheckCircle2} />

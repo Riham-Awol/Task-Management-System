@@ -8,7 +8,7 @@ export const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-linear-to-r from-primary to-[color-mix(in_oklab,var(--color-primary)_80%,var(--color-navy))] text-primary-foreground shadow-sm hover:opacity-90",
+        default: "bg-linear-to-r from-primary to-[color-mix(in_oklab,var(--color-primary)_80%,var(--color-navy))] text-primary-foreground shadow-[0_8px_20px_-8px_rgba(166,46,88,0.65)] hover:opacity-95 hover:shadow-[0_12px_28px_-10px_rgba(166,46,88,0.8)]",
         destructive: "bg-destructive text-white shadow-sm hover:bg-red-700",
         outline: "border border-primary/40 bg-white text-primary shadow-xs hover:bg-primary/5",
         secondary: "bg-muted text-foreground hover:bg-slate-200",
