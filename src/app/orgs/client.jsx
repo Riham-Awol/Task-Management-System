@@ -1,5 +1,6 @@
 "use client";
 import { useRouter } from "next/navigation";
+import { LogOut } from "lucide-react";
 import { EntityForm } from "@/components/forms/entity-form";
 import { Button } from "@/components/ui/button";
 import { createOrgAction, logoutAction } from "@/server/actions/auth";
@@ -24,6 +25,6 @@ export function CreateOrgForm() {
   );
 }
 
-export function SignOut() {
-  return <Button variant="ghost" size="sm" onClick={() => logoutAction()}>Sign out</Button>;
+export function SignOut({ className }) {
+  return <Button variant="ghost" size="sm" className={className} onClick={() => logoutAction()}><LogOut className="size-4" /> Sign out</Button>;
 }
