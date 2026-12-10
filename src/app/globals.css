@@ -60,3 +60,38 @@
 @keyframes shimmer {
   100% { transform: translateX(100%); }
 }
+
+/* ─── Landing page motion ─────────────────────────────────────────── */
+@keyframes lp-float { 0%, 100% { transform: translate3d(0, 0, var(--z, 0px)) rotate(var(--r, 0deg)); } 50% { transform: translate3d(0, -14px, var(--z, 0px)) rotate(var(--r, 0deg)); } }
+@keyframes lp-grid { from { background-position: 0 0; } to { background-position: 0 64px; } }
+@keyframes lp-spin-y { from { transform: translateZ(calc(var(--radius) * -1)) rotateY(0deg); } to { transform: translateZ(calc(var(--radius) * -1)) rotateY(-360deg); } }
+@keyframes lp-ring { from { transform: rotateX(70deg) rotateZ(0deg); } to { transform: rotateX(70deg) rotateZ(360deg); } }
+@keyframes lp-ring-b { from { transform: rotateY(65deg) rotateZ(0deg); } to { transform: rotateY(65deg) rotateZ(-360deg); } }
+@keyframes lp-shine { from { transform: translateX(-120%) skewX(-20deg); } to { transform: translateX(220%) skewX(-20deg); } }
+@keyframes lp-pulse { 0%, 100% { opacity: .55; transform: scale(1); } 50% { opacity: .9; transform: scale(1.08); } }
+@keyframes lp-gradient { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+@keyframes lp-bar { from { transform: scaleY(.15); } to { transform: scaleY(1); } }
+
+.lp-float { animation: lp-float 6s ease-in-out infinite; }
+.lp-grid {
+  background-image: linear-gradient(rgba(255,255,255,.07) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.07) 1px, transparent 1px);
+  background-size: 64px 64px;
+  animation: lp-grid 4s linear infinite;
+  mask-image: linear-gradient(to bottom, transparent, #000 35%, #000 70%, transparent);
+}
+.lp-carousel { transform-style: preserve-3d; animation: lp-spin-y 28s linear infinite; }
+.lp-carousel:hover { animation-play-state: paused; }
+.lp-ring { animation: lp-ring 14s linear infinite; }
+.lp-ring-b { animation: lp-ring-b 18s linear infinite; }
+.lp-shine::after { content: ""; position: absolute; inset: 0; width: 40%; background: linear-gradient(90deg, transparent, rgba(255,255,255,.35), transparent); animation: lp-shine 3.5s ease-in-out infinite; }
+.lp-pulse { animation: lp-pulse 5s ease-in-out infinite; }
+.lp-gradient-text { background: linear-gradient(90deg, #f4b6c6, #ffffff, #e58aa4, #ffffff); background-size: 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: lp-gradient 8s ease-in-out infinite; }
+.lp-bar { transform-origin: bottom; animation: lp-bar 1.4s cubic-bezier(.2,.8,.2,1) both; }
+.lp-reveal { opacity: 0; transform: translateY(28px) scale(.98); transition: opacity .8s ease, transform .8s cubic-bezier(.2,.8,.2,1); }
+.lp-reveal.is-visible { opacity: 1; transform: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-float, .lp-grid, .lp-carousel, .lp-ring, .lp-ring-b, .lp-pulse, .lp-gradient-text, .lp-bar, .lp-shine::after { animation: none !important; }
+  .lp-reveal { opacity: 1; transform: none; transition: none; }
+  html { scroll-behavior: auto !important; }
+}
