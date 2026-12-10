@@ -26,7 +26,7 @@ export async function listOrganizations(user) {
   requireSuperAdmin(user);
   return prisma.organization.findMany({
     orderBy: { createdAt: "desc" },
-    select: { id: true, name: true, slug: true, createdAt: true, suspendedAt: true, baseCurrency: true, _count: { select: { memberships: true, projects: true } } },
+    select: { id: true, name: true, slug: true, createdAt: true, suspendedAt: true, baseCurrency: true, primaryColor: true, _count: { select: { memberships: true, projects: true } } },
   });
 }
 
@@ -36,7 +36,7 @@ export async function listUsers(user, q) {
     where: q ? { OR: [{ email: { contains: q, mode: "insensitive" } }, { name: { contains: q, mode: "insensitive" } }] } : {},
     orderBy: { createdAt: "desc" },
     take: 200,
-    select: { id: true, name: true, email: true, isSuperAdmin: true, disabledAt: true, emailVerifiedAt: true, lastLoginAt: true, createdAt: true, _count: { select: { memberships: true } } },
+    select: { id: true, name: true, email: true, avatarColor: true, isSuperAdmin: true, disabledAt: true, emailVerifiedAt: true, lastLoginAt: true, createdAt: true, _count: { select: { memberships: true } } },
   });
 }
 
