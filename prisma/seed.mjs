@@ -25,6 +25,8 @@ const org = await import("@/server/org");
 const time = await import("@/server/time");
 const qa = await import("@/server/qa");
 const comms = await import("@/server/comms");
+const su = await import("@/server/status-updates");
+const timeOff = await import("@/server/time-off");
 const { runJobs } = await import("@/server/jobs");
 
 const PASSWORD = process.env.SEED_PASSWORD || "Demo@12345";
@@ -70,6 +72,8 @@ const saveMeeting = call(v.meetingSchema, comms.saveMeeting);
 const actionItem = call(v.actionItemSchema, comms.addActionItem);
 const decision = call(v.decisionSchema, comms.recordDecision);
 const addRate = call(v.exchangeRateSchema, org.addExchangeRate);
+const postUpdate = call(v.statusUpdateSchema, su.saveStatusUpdate);
+const saveTimeOff = call(v.timeOffSchema, timeOff.saveTimeOff);
 
 // ───────────────────────── setup ─────────────────────────
 if (process.env.SEED_RESET === "1") {
@@ -355,6 +359,36 @@ await saveCR(M, { projectId: p2.id, title: "Telemedicine video consults", costIm
 await saveRisk(M, { projectId: p2.id, title: "Lab vendor FHIR API instability", probability: 4, impact: 5, status: "MITIGATING", ownerId: lead.id, mitigation: "Cache results and add retry queue; weekly call with vendor." });
 await saveRisk(M, { projectId: p2.id, title: "Go-live date fixed by clinic launch event", probability: 3, impact: 4, status: "OPEN", ownerId: pm2.id });
 await saveRisk(H, { projectId: p1.id, title: "Driver phones vary widely in Android version", probability: 3, impact: 3, status: "MITIGATING", ownerId: dev2.id, mitigation: "Device lab of 6 popular models." });
+
+// ───────────────────────── Status updates ─────────────────────────
+// Posted through the real service (permissions, audit, notifications), then dated back to build a history.
+async function update(ctx, daysAgo, data) {
+  const u = await postUpdate(ctx, data);
+  const when = at(-daysAgo, 16);
+  await prisma.projectStatusUpdate.update({ where: { id: u.id }, data: { createdAt: when, updatedAt: when } });
+}
+await update(H, 14, { projectId: p1.id, state: "ON_TRACK", sharedWithClient: true, summary: "Design sign-off is done and the driver app beta build is ready for the pilot group.", highlights: "Route list and delivery confirmation screens approved by Acacia.", nextSteps: "Start the 10-driver pilot next week and collect feedback in the app." });
+await update(H, 7, { projectId: p1.id, state: "ON_TRACK", summary: "Internal: pilot devices are a mix of old and new Android versions; QA is adding two low-end phones to the test matrix.", blockers: "One pilot phone runs Android 8 and needs a fallback for background location.", nextSteps: "Decide by Friday whether to support Android 8 or replace the device." });
+await update(H, 1, { projectId: p1.id, state: "ON_TRACK", sharedWithClient: true, summary: "The pilot beta is live with 10 Acacia drivers. Early feedback is positive and no blocking issues have been reported.", highlights: "Pilot started on schedule.\nDelivery confirmations sync within a minute on 4G.", blockers: "Offline sync for poor-coverage routes is still in progress.", nextSteps: "Finish offline sync and push notifications for dispatch, then widen the pilot." });
+await update(M, 16, { projectId: p2.id, state: "ON_TRACK", summary: "Patient registration and appointment booking are feature-complete and in QA.", nextSteps: "Start the lab results integration." });
+await update(M, 9, { projectId: p2.id, state: "AT_RISK", summary: "The lab vendor's FHIR API has been unstable for a week, which blocks lab results and puts the clinic launch date at risk.", highlights: "Secure messaging design approved.", blockers: "Lab vendor FHIR sandbox returns intermittent 5xx errors; escalated to their support.", nextSteps: "Build a retry queue so results arrive once the API recovers, and agree a fallback scope with the clinic if it isn't fixed in two weeks." });
+await update(H, 3, { projectId: p3.id, state: "ON_TRACK", summary: "The storefront is with Harbor & Pine for review. Checkout and DNS cut-over are planned for after sign-off.", nextSteps: "Address review feedback, then schedule the DNS cut-over and redirects." });
+await update(M, 20, { projectId: p4.id, state: "ON_TRACK", summary: "Delivered: the Sunbird Insights dashboard is live and handed over. Support moves to the standard maintenance window.", highlights: "Delivered on budget; final invoice settled." });
+
+// ───────────────────────── Time off and holidays ─────────────────────────
+// Self-declared by each person (the reason stays private to them and people managers); the holiday is added by the owner.
+// Dates are relative to the seed day; `workday` moves a start date off the weekend (forward, or back for past dates).
+const workday = (n) => {
+  let d = day(n);
+  while ([0, 6].includes(d.getUTCDay())) d = new Date(d.getTime() + (n < 0 ? -DAY : DAY));
+  return d;
+};
+const span = (n, len) => { const s = workday(n); return { startDate: iso(s), endDate: iso(new Date(s.getTime() + (len - 1) * DAY)) }; };
+await saveTimeOff(D2, { kind: "VACATION", ...span(3, 5), note: "Family visit" });
+await saveTimeOff(D3, { kind: "TRAINING", ...span(10, 2), note: "UX research workshop" });
+await saveTimeOff(L, { kind: "SICK", ...span(-3, 1) });
+await saveTimeOff(Q, { kind: "PERSONAL", ...span(17, 1) });
+await saveTimeOff(O, { kind: "HOLIDAY", ...span(12, 1), note: "Company planning day" });
 
 // ───────────────────────── Communication ─────────────────────────
 await announce(O, { title: "Welcome to TaskFlow", body: "All project work, time and finance now live here. Please log time daily and keep task statuses current.", pinned: true });
