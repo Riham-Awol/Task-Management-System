@@ -20,7 +20,7 @@ export default async function VerifyPage({ searchParams }) {
   const user = await getCurrentUser();
   return (
     <div>
-      <h1 className="text-center text-3xl font-bold tracking-tight text-navy">Email verification</h1>
+      <h1 className="text-center text-2xl font-bold tracking-tight text-navy sm:text-[1.75rem]">Email verification</h1>
       <div className="mt-6 space-y-4">
         {result === "ok" && <Alert tone="green" title="Email verified">Thanks! Your email address is confirmed.</Alert>}
         {result && result !== "ok" && <Alert tone="red">{result}</Alert>}

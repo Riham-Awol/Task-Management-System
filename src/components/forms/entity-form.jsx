@@ -34,8 +34,8 @@ export function EntityForm({ fields, schema, defaultValues = {}, action, orgSlug
   });
 
   return (
-    <form onSubmit={onSubmit} className={cn("space-y-4", className)} noValidate>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+    <form onSubmit={onSubmit} className={cn(auth ? "space-y-3" : "space-y-4", className)} noValidate>
+      <div className={cn("grid grid-cols-1 sm:grid-cols-2", auth ? "gap-3" : "gap-4")}>
         {fields.filter((f) => !(typeof f.hidden === "function" ? f.hidden(values) : f.hidden)).map((f) => (
           <Field key={f.name} f={f} register={register} control={control} error={getErr(errors, f.name)} auth={auth} />
         ))}
@@ -43,7 +43,7 @@ export function EntityForm({ fields, schema, defaultValues = {}, action, orgSlug
       {afterFields}
       <div className={auth ? "pt-1" : "flex justify-end gap-2 border-t pt-4"}>
         {cancel}
-        <Button type="submit" disabled={pending} size={auth ? "lg" : "default"} className={auth ? "h-12 w-full rounded-xl text-[15px]" : undefined}>
+        <Button type="submit" disabled={pending} size={auth ? "lg" : "default"} className={auth ? "h-11 w-full rounded-xl text-[15px]" : undefined}>
           {pending && <Loader2 className="animate-spin" />}
           {submitLabel}
         </Button>
@@ -52,7 +52,7 @@ export function EntityForm({ fields, schema, defaultValues = {}, action, orgSlug
   );
 }
 
-const AUTH_INPUT = "h-12 rounded-xl border-transparent bg-muted px-4 shadow-none placeholder:text-muted-foreground/80 focus-visible:border-primary/40 focus-visible:bg-white";
+const AUTH_INPUT = "h-11 rounded-xl border-transparent bg-muted px-4 shadow-none placeholder:text-muted-foreground/80 focus-visible:border-primary/40 focus-visible:bg-white";
 
 function PasswordInput({ className, ...props }) {
   const [show, setShow] = useState(false);

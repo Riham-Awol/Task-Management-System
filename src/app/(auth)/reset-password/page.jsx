@@ -8,7 +8,7 @@ export default async function ResetPage({ searchParams }) {
   const { token } = await searchParams;
   return (
     <div>
-      <h1 className="text-center text-3xl font-bold tracking-tight text-navy">Choose a new password</h1>
+      <h1 className="text-center text-2xl font-bold tracking-tight text-navy sm:text-[1.75rem]">Choose a new password</h1>
       {token ? <div className="mt-6"><ResetForm token={token} /></div> : <Alert tone="red" className="mt-6">This reset link is missing its token. <Link href="/forgot-password" className="underline">Request a new link</Link>.</Alert>}
     </div>
   );

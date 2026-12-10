@@ -16,8 +16,8 @@ export default async function InvitePage({ params }) {
   const existing = await prisma.user.findUnique({ where: { email: inv.email } });
   return (
     <div>
-      <h1 className="text-center text-3xl font-bold tracking-tight text-navy">Join {inv.org.name}</h1>
-      <p className="mt-2 text-center text-sm text-muted-foreground">You&apos;ve been invited as <b>{inv.role.name}</b> ({inv.email}).</p>
+      <h1 className="text-center text-2xl font-bold tracking-tight text-navy sm:text-[1.75rem]">Join {inv.org.name}</h1>
+      <p className="mt-1.5 text-center text-sm text-muted-foreground">You&apos;ve been invited as <b>{inv.role.name}</b> ({inv.email}).</p>
       <div className="mt-6">
         {user ? (
           user.email.toLowerCase() === inv.email.toLowerCase() ? <AcceptInvite token={token} /> : <Alert tone="amber">You are signed in as {user.email}. Sign out and sign in as {inv.email} to accept.</Alert>
@@ -27,7 +27,7 @@ export default async function InvitePage({ params }) {
           <RegisterForm inviteToken={token} email={inv.email} />
         )}
       </div>
-      <p className="mt-6 text-center text-sm"><Link href="/" className="text-primary hover:underline">TaskFlow home</Link></p>
+      <p className="mt-4 text-center text-sm"><Link href="/" className="text-primary hover:underline">TaskFlow home</Link></p>
     </div>
   );
 }

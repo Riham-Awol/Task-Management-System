@@ -14,6 +14,16 @@ import { markNotificationsReadAction } from "@/server/actions/org";
 import { stopTimerAction } from "@/server/actions/tasks";
 import { useAction } from "./use-action";
 
+/** Notification bell and account menu on their own, for headers that bring their own layout. */
+export function TopbarControls({ org, user, orgs, unread, basePath }) {
+  return (
+    <div className="flex shrink-0 items-center gap-1.5 rounded-full bg-white p-1 pr-2 shadow-lg shadow-black/20">
+      <Notifications org={org} unread={unread} />
+      <UserMenu org={org} user={user} orgs={orgs} basePath={basePath} />
+    </div>
+  );
+}
+
 export function Topbar({ org, user, orgs, unread, timer, basePath = `/o/${org.slug}`, isClient = false }) {
   return (
     <header className="sticky top-0 z-30 px-3 pt-3 sm:px-4 lg:px-5">
