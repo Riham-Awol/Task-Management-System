@@ -25,7 +25,7 @@ export default async function OrgLayout({ children, params }) {
     hasPerm(ctx, "expense.approve") ? prisma.expense.count({ where: { orgId: ctx.orgId, status: "PENDING" } }) : 0,
   ]);
   const nav = buildNav(ctx, { myOpen: myOpen || null, approvals: approvals || null, pendingExpenses: pendingExpenses || null });
-  const org = { name: ctx.org.name, slug: ctx.org.slug, logoUrl: ctx.org.logoUrl };
+  const org = { name: ctx.org.name, slug: ctx.org.slug, logoUrl: ctx.org.logoUrl, primaryColor: ctx.org.primaryColor };
   return (
     <div style={{ "--brand": ctx.org.primaryColor }}>
       <Sidebar nav={nav} org={org}>

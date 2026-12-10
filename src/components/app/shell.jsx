@@ -7,6 +7,7 @@ import {
   Users, TrendingUp, MessagesSquare, FileText, ScrollText, Archive, Settings, ChevronsLeft, Menu, X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { BrandLogo, BrandMark } from "@/components/ui/brand";
 
 const ICONS = { LayoutDashboard, Gauge, UserCircle, FolderKanban, ListChecks, Flag, Timer, Bug, Building2, Wallet, FileBarChart, Users, TrendingUp, MessagesSquare, FileText, ScrollText, Archive, Settings };
 
@@ -20,10 +21,20 @@ export function Sidebar({ nav, org, children }) {
 
   const content = (isMobile) => (
     <div className="relative flex h-full flex-col">
-      <div className={cn("flex items-center gap-2.5 px-5 pb-4 pt-6", collapsed && !isMobile && "justify-center px-0")}>
-        {org.logoUrl ? <img src={org.logoUrl} alt="" className="size-9 rounded-xl bg-white object-contain" /> : <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-linear-to-br from-primary to-[#a33a5e] text-base font-bold text-white shadow-lg shadow-primary/40">{org.name[0]}</span>}
-        {(!collapsed || isMobile) && <span className="truncate text-base font-bold tracking-tight text-white">{org.name}</span>}
+      <div className={cn("flex items-center px-5 pb-3 pt-6", collapsed && !isMobile && "justify-center px-0")}>
+        <Link href="/orgs" className="inline-flex rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40" aria-label="TaskFlow: your workspaces" title="Your workspaces">
+          {collapsed && !isMobile ? <BrandMark tone="dark" className="h-6" /> : <BrandLogo tone="dark" size="sm" />}
+        </Link>
         {isMobile && <button className="ml-auto text-white/60 hover:text-white" onClick={() => setMobileOpen(false)} aria-label="Close menu"><X className="size-5" /></button>}
+      </div>
+      <div className={cn("relative mx-3 mb-2 flex items-center gap-2.5 rounded-2xl border border-white/10 bg-white/[0.06] p-2.5", collapsed && !isMobile && "justify-center border-transparent bg-transparent p-0")} title={collapsed && !isMobile ? org.name : undefined}>
+        {org.logoUrl ? <img src={org.logoUrl} alt="" className="size-9 shrink-0 rounded-xl bg-white object-contain" /> : <span className="grid size-9 shrink-0 place-items-center rounded-xl text-base font-bold text-white shadow-lg shadow-black/30" style={{ background: org.primaryColor || undefined }}>{org.name[0]}</span>}
+        {(!collapsed || isMobile) && (
+          <div className="min-w-0">
+            <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-white/45">Workspace</div>
+            <div className="truncate text-sm font-semibold text-white">{org.name}</div>
+          </div>
+        )}
       </div>
       <nav className="no-scrollbar relative flex-1 overflow-y-auto px-3 pb-3 pt-2">
         {nav.map((group) => (
