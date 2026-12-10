@@ -136,9 +136,10 @@ export async function regenerateRecoveryCodesAction(_slug, input) {
   });
 }
 
-export async function logoutAction() {
+export async function logoutAction(next) {
   await destroySession();
-  redirect("/login");
+  // Only allow returning to an invitation link; anything else goes to the login page.
+  redirect(typeof next === "string" && /^\/invite\/[A-Za-z0-9_-]{1,100}$/.test(next) ? next : "/login");
 }
 
 export async function forgotPasswordAction(_slug, input) {
