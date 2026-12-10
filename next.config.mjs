@@ -4,6 +4,8 @@ const nextConfig = {
   experimental: {
     serverActions: { bodySizeLimit: "12mb" },
   },
+  // pdfkit loads its font metrics from disk at runtime; make sure they are deployed.
+  outputFileTracingIncludes: { "/**": ["./node_modules/pdfkit/js/data/**"] },
   poweredByHeader: false,
   async headers() {
     return [

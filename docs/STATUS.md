@@ -106,6 +106,13 @@ The smoke test found and fixed four real bugs that unit tests could not see:
 
 **CostIQ moved out.** Cost intelligence is now a separate application ([Riham-Awol/SaveUP](https://github.com/Riham-Awol/SaveUP)). Migration `20261211000000_remove_costiq` drops its tables here; `npm run roles:sync` cleans up the roles.
 
+## Vercel deployment support
+
+- `vercel.json` sets the build command (`prisma migrate deploy` before `next build`) and a daily Vercel Cron call to `/api/cron`. The route accepts GET (Vercel Cron) and POST, both with `Authorization: Bearer $CRON_SECRET`.
+- `DIRECT_URL` holds the direct connection that migrations need when `DATABASE_URL` is a pooled connection.
+- On Vercel, uploads are capped at 4 MB, local-disk storage is refused (Supabase Storage is required) and the in-process job timer is off.
+- Verified locally: production build, cron auth (401 without the secret, 200 with it, for both GET and POST), tests, e2e. **Not verified:** a live deployment on Vercel with hosted Postgres and Supabase Storage.
+
 ## Known limitations and possible next steps
 
 - **Email** works through any SMTP server (`EMAIL_PROVIDER=smtp`) but is off by default. It was tested only in "disabled/logged" mode here, because no SMTP server was available.

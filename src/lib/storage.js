@@ -10,7 +10,10 @@ import { AppError } from "@/lib/errors";
  * Files are never served publicly: downloads go through an authorized route.
  */
 
-export const MAX_UPLOAD_BYTES = Number(process.env.MAX_UPLOAD_MB || 10) * 1024 * 1024;
+// Vercel rejects request bodies over 4.5 MB, so uploads are capped at 4 MB there.
+const DEFAULT_UPLOAD_MB = process.env.VERCEL ? 4 : 10;
+const CONFIGURED_UPLOAD_MB = Number(process.env.MAX_UPLOAD_MB || DEFAULT_UPLOAD_MB);
+export const MAX_UPLOAD_BYTES = (process.env.VERCEL ? Math.min(CONFIGURED_UPLOAD_MB, 4) : CONFIGURED_UPLOAD_MB) * 1024 * 1024;
 
 const ALLOWED = {
   ".pdf": ["application/pdf"],
@@ -67,6 +70,10 @@ export function validateUpload({ filename, mimeType, buffer }) {
 }
 
 function localDir() {
+  if (process.env.VERCEL) {
+    // Serverless disks are ephemeral and not shared between instances.
+    throw new AppError("File storage is not configured: set STORAGE_DRIVER=supabase on Vercel.");
+  }
   const dir = process.env.STORAGE_LOCAL_DIR || "storage/uploads";
   return path.isAbsolute(dir) ? dir : path.join(/* turbopackIgnore: true */ process.cwd(), dir);
 }

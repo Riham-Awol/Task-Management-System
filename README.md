@@ -136,6 +136,33 @@ docker compose up -d --build
 
 Compose starts PostgreSQL, the app (it applies migrations on start) and a jobs runner that calls `/api/cron` every 15 minutes.
 
+**Vercel:** the app runs on Vercel with a hosted Postgres database and Supabase Storage. Uploaded files cannot live on Vercel's disk, because it is temporary.
+
+1. Create a Postgres database, for example on Neon or Supabase. Note two connection strings: the pooled one and the direct (non-pooled) one.
+2. Create a Supabase Storage bucket, for example `taskflow`, and keep it **private**. Downloads always go through the app's permission checks.
+3. Import the repository in Vercel. The framework preset is Next.js; `vercel.json` sets the build command to `npm run vercel-build`, which applies migrations before building.
+4. Set these environment variables for Production (and Preview if you use it):
+
+   | Variable | Value |
+   |---|---|
+   | `DATABASE_URL` | pooled connection string (Neon: add `?sslmode=require`; Supabase pooler: add `?pgbouncer=true`) |
+   | `DIRECT_URL` | direct connection string, used by migrations |
+   | `APP_URL` | your site URL, e.g. `https://taskflow.example.vercel.app` |
+   | `ENCRYPTION_KEY` | output of `openssl rand -base64 32`; keep it stable, or two-factor secrets become unreadable |
+   | `CRON_SECRET` | a long random string; Vercel Cron sends it automatically |
+   | `STORAGE_DRIVER` | `supabase` |
+   | `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `SUPABASE_BUCKET` | from the Supabase project settings (the service key stays server-side) |
+   | `EMAIL_PROVIDER`, `SMTP_*` | optional; email stays off without them |
+
+5. Deploy. Open the site and register: the first account creates the organization.
+6. Optional demo data: run `npm run db:seed` once from your machine with `DATABASE_URL` and `DIRECT_URL` pointing at the hosted database. The demo organization is labelled as demo in the app.
+
+Limits on Vercel:
+
+- **Background jobs** (overdue detection, reminders, recurring tasks, scheduled reports) run through Vercel Cron. `vercel.json` schedules `/api/cron` once a day at 06:00 UTC, the most the Hobby plan allows. On Pro you can make it more frequent, e.g. `*/15 * * * *`. You can also call `POST /api/cron` with `Authorization: Bearer $CRON_SECRET` from any external scheduler.
+- **Uploads** are capped at 4 MB, because Vercel rejects request bodies over 4.5 MB.
+- If `STORAGE_DRIVER` is not `supabase`, uploads fail with a clear error instead of writing to the temporary disk.
+
 **CI:** `.github/workflows/ci.yml` runs on pushes and pull requests:
 
 1. Migrations on an empty database.

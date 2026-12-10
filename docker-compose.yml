@@ -26,6 +26,7 @@ services:
     env_file: .env
     environment:
       DATABASE_URL: postgresql://taskflow:${POSTGRES_PASSWORD:-taskflow}@db:5432/taskflow?schema=public
+      DIRECT_URL: postgresql://taskflow:${POSTGRES_PASSWORD:-taskflow}@db:5432/taskflow?schema=public
     ports:
       - "3000:3000"
     volumes:
