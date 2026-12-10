@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BrandLogo } from "@/components/ui/brand";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import {
@@ -46,7 +47,7 @@ export default async function Home() {
     <div id="top" className="min-h-screen overflow-x-hidden bg-white text-navy [scroll-behavior:smooth]">
       <StickyNav>
         <nav className="mx-auto flex h-16 max-w-7xl items-center justify-between px-5 sm:px-8" aria-label="Main">
-          <Logo light />
+          <Logo light compact />
           <div className="hidden items-center gap-8 text-sm font-medium text-white/75 md:flex">
             <a href="#features" className="transition hover:text-white">Features</a>
             <a href="#views" className="transition hover:text-white">Views</a>
@@ -54,8 +55,8 @@ export default async function Home() {
             <a href="#security" className="transition hover:text-white">Security</a>
           </div>
           <div className="flex items-center gap-2">
-            <Link href="/login" className="rounded-full px-4 py-2 text-sm font-semibold text-white/90 transition hover:bg-white/10 hover:text-white">Sign in</Link>
-            <Link href="/register" className="lp-shine relative overflow-hidden rounded-full bg-white px-4 py-2 text-sm font-semibold text-primary shadow-lg shadow-black/20 transition hover:scale-[1.03]">Get started</Link>
+            <Link href="/login" className="whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold text-white/90 transition hover:bg-white/10 hover:text-white">Sign in</Link>
+            <Link href="/register" className="lp-shine relative overflow-hidden rounded-full bg-white px-4 py-2 whitespace-nowrap text-sm font-semibold text-primary shadow-lg shadow-black/20 transition hover:scale-[1.03]">Get started</Link>
           </div>
         </nav>
       </StickyNav>
@@ -222,11 +223,10 @@ export default async function Home() {
 
 /* ─── Pieces ─────────────────────────────────────────────────── */
 
-function Logo({ light }) {
+function Logo({ light, compact = false }) {
   return (
-    <Link href="/" className={`flex items-center gap-2.5 text-lg font-bold ${light ? "text-white" : "text-navy"}`}>
-      <span className="grid size-9 place-items-center rounded-xl bg-linear-to-br from-primary to-[#a33a5e] text-white shadow-lg shadow-primary/40">T</span>
-      <span>Task<span className={light ? "text-[#f4b6c6]" : "text-primary"}>Flow</span></span>
+    <Link href="/" className="flex items-center" aria-label="TaskFlow home">
+      <BrandLogo tone={light ? "dark" : "light"} size="md" wordClassName={compact ? "hidden sm:block" : undefined} />
     </Link>
   );
 }

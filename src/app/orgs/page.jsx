@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BrandLogo } from "@/components/ui/brand";
 import { requireUser } from "@/lib/auth/session";
 import { prisma } from "@/lib/db";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
@@ -24,7 +25,7 @@ export default async function OrgsPage({ searchParams }) {
     <div className="min-h-screen bg-background px-3 py-5 sm:px-6">
       <div className="app-enter mx-auto max-w-6xl space-y-6">
         <HeroBanner
-          eyebrow={<Link href="/" className="inline-flex items-center gap-2 text-sm normal-case tracking-normal text-white"><span className="grid size-7 place-items-center rounded-lg bg-linear-to-br from-primary to-[#a33a5e] text-xs font-bold">T</span><span className="font-bold">Task<span className="text-[#e58aa4]">Flow</span></span></Link>}
+          eyebrow={<Link href="/" className="inline-flex" aria-label="TaskFlow home"><BrandLogo tone="dark" size="sm" /></Link>}
           title={`Hi ${first},`}
           highlight={memberships.length ? "pick a workspace." : "welcome to TaskFlow."}
           description={memberships.length ? `You belong to ${memberships.length} workspace${memberships.length === 1 ? "" : "s"}. Open one to get to its projects, tasks and finances.` : "You don't belong to any workspace yet. Create one below or open the link in an invitation email."}

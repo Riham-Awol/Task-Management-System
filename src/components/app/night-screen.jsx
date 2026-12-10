@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BrandLogo } from "@/components/ui/brand";
 
 /** A few loose "papers" drifting around the edges, echoing the landing hero. */
 const PAPERS = [
@@ -35,9 +36,8 @@ export function NightScreen({ big, eyebrow, title, highlight, description, child
       </div>
 
       <main className="app-enter mx-auto max-w-xl text-center">
-        <Link href="/" className="inline-flex items-center gap-2 text-base font-bold">
-          <span className="grid size-8 place-items-center rounded-xl bg-linear-to-br from-primary to-[#a33a5e] text-sm">T</span>
-          <span>Task<span className="text-[#e58aa4]">Flow</span></span>
+        <Link href="/" className="inline-flex" aria-label="TaskFlow home">
+          <BrandLogo tone="dark" size="md" />
         </Link>
         {big}
         <div className="mt-2 text-xs font-semibold uppercase tracking-[0.18em] text-[#e58aa4]">{eyebrow}</div>

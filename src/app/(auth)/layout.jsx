@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BrandLogo } from "@/components/ui/brand";
 import { AuthIllustration } from "./illustration";
 
 export default function AuthLayout({ children }) {
@@ -19,9 +20,8 @@ export default function AuthLayout({ children }) {
 
         <main className="no-scrollbar flex min-h-0 flex-col overflow-y-auto px-5 py-6 sm:px-12 lg:px-14">
           <div className="m-auto w-full max-w-sm">
-            <Link href="/" className="mb-4 flex items-center justify-center gap-2 text-lg font-bold text-navy">
-              <span className="grid size-9 place-items-center rounded-xl bg-linear-to-br from-primary to-navy text-white">T</span>
-              <span>Task<span className="text-primary">Flow</span></span>
+            <Link href="/" className="mb-4 flex justify-center" aria-label="TaskFlow home">
+              <BrandLogo size="md" />
             </Link>
             {children}
           </div>

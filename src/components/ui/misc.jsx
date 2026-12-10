@@ -1,8 +1,8 @@
 import { ArrowUpRight } from "lucide-react";
 import { cn, initials } from "@/lib/utils";
 
-export function Skeleton({ className }) {
-  return <div className={cn("animate-pulse rounded-md bg-slate-200/70", className)} />;
+export function Skeleton({ className, dark = false }) {
+  return <div className={cn("tf-skel rounded-2xl", dark && "tf-skel-dark", className)} aria-hidden />;
 }
 
 export function Progress({ value = 0, className, tone }) {
