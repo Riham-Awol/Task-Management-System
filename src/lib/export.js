@@ -18,22 +18,59 @@ export function reportToCSV(report) {
 }
 
 // ───────── Excel ─────────
-export async function reportToXLSX(report) {
-  const title = [{ value: report.title, fontWeight: "bold" }];
-  const sub = [{ value: report.subtitle || "" }];
-  const header = report.columns.map((c) => ({ value: c.label, fontWeight: "bold", backgroundColor: "#E0E7FF" }));
+const XLSX_LOGO_H = 36; // logo height in screen pixels; width keeps the aspect ratio
+
+export async function reportToXLSX(report, { color } = {}) {
+  color ||= "#76243f";
+  const n = Math.max(report.columns.length, 1);
+  const span = (cell) => ({ ...cell, columnSpan: n });
+  // Row 1 is left blank and made tall enough for the logo image, which sits on its own layer.
+  const logoRow = [span({ value: "", height: 40 })];
+  const title = [span({ value: report.title, fontWeight: "bold", fontSize: 16, textColor: color, height: 24 })];
+  const sub = [span({ value: report.subtitle || "", textColor: "#64748B" })];
+  // Text columns that only hold figures ("23.6%", "6.6", "—") become real numbers so Excel can sort and sum them.
+  const figureCol = report.columns.map((c) => c.type === "text" && isFigureColumn(report.rows.map((r) => (r[c.key] == null ? "" : String(r[c.key])))));
   const rows = report.rows.map((r) =>
-    report.columns.map((c) => {
+    report.columns.map((c, i) => {
       const v = r[c.key];
       if ((c.type === "number" || c.type === "money") && typeof v === "number") return { value: v, type: Number, format: c.type === "money" ? "#,##0.00" : undefined };
-      return { value: v === null || v === undefined ? "" : String(v), type: String };
+      const str = v === null || v === undefined ? "" : String(v);
+      if (figureCol[i]) {
+        const pct = /^([-+]?[\d,]*\.?\d+)\s?%$/.exec(str);
+        if (pct) return { value: Number((Number(pct[1].replace(/,/g, "")) / 100).toPrecision(12)), type: Number, format: "0.0%" };
+        if (/^[-+]?[\d,]*\.?\d+$/.test(str)) return { value: Number(str.replace(/,/g, "")), type: Number };
+        return { value: str, type: String, align: "right" };
+      }
+      return { value: str, type: String };
     }),
   );
-  const summary = (report.summary || []).map((s) => [{ value: s.label, fontWeight: "bold" }, typeof s.value === "number" ? { value: s.value, type: Number } : { value: String(s.value), type: String }]);
-  const data = [title, sub, [], header, ...rows];
+  const header = report.columns.map((c, i) => ({ value: c.label, fontWeight: "bold", backgroundColor: "#EEF2FF", borderColor: "#CBD5E1", borderStyle: "thin", wrap: true, alignVertical: "center", align: c.type === "text" && !figureCol[i] ? "left" : "right" }));
+  const summary = (report.summary || []).map((s) => [{ value: s.label, fontWeight: "bold" }, typeof s.value === "number" ? { value: s.value, type: Number, format: Number.isInteger(s.value) ? "#,##0" : "#,##0.00" } : { value: String(s.value), type: String }]);
+  const data = [logoRow, title, sub, [], header, ...rows];
   if (summary.length) data.push([], [{ value: "Summary", fontWeight: "bold" }], ...summary);
-  if (report.note) data.push([], [{ value: report.note }]);
-  return writeXlsxFile(data, { columns: report.columns.map((c) => ({ width: Math.min(40, Math.max(12, c.label.length + 4)) })), sheet: "Report" }).toBuffer();
+  if (report.note) data.push([], [span({ value: report.note, textColor: "#64748B" })]);
+  data.push([], [span({ value: `Exported from TaskFlow on ${new Date(report.generatedAt || Date.now()).toISOString().slice(0, 16).replace("T", " ")} UTC`, textColor: "#94A3B8" })]);
+  const images = [
+    {
+      content: Buffer.from(PDF_LOGO.base64, "base64"),
+      contentType: "image/png",
+      width: Math.round((PDF_LOGO.width / PDF_LOGO.height) * XLSX_LOGO_H),
+      height: XLSX_LOGO_H,
+      dpi: 96,
+      anchor: { row: 1, column: 1 },
+      offsetX: 2,
+      offsetY: 3,
+      title: "TaskFlow",
+      description: "TaskFlow logo",
+    },
+  ];
+  // Size each column to its content (header, values, and summary labels in the first column).
+  const textLen = (v) => (typeof v === "number" ? v.toLocaleString("en-US", { maximumFractionDigits: 2 }).length + 3 : String(v ?? "").length);
+  const columns = report.columns.map((c, i) => {
+    const longest = Math.max(textLen(c.label), ...report.rows.map((r) => textLen(r[c.key])), ...(i === 0 ? (report.summary || []).map((s) => textLen(s.label)) : []));
+    return { width: Math.min(45, Math.max(10, longest + 2)) };
+  });
+  return writeXlsxFile(data, { columns, sheet: "Report", images }, { fontFamily: "Arial", fontSize: 10 }).toBuffer();
 }
 
 // ───────── PDF ─────────
@@ -101,7 +138,8 @@ const isFigureColumn = (vals) => {
 
 const fmtNum = (v) => (typeof v === "number" ? v.toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 }) : pdfText(v));
 
-export function reportToPDF(report, { color = "#76243f" } = {}) {
+export function reportToPDF(report, { color } = {}) {
+  color ||= "#76243f";
   return pdfBuffer(
     (doc) => {
       const W = doc.page.width - 80;

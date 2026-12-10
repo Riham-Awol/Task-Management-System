@@ -19,7 +19,7 @@ export async function GET(req, { params }) {
     const name = `${report}-${new Date().toISOString().slice(0, 10)}`;
     await writeAudit(prisma, { orgId: ctx.orgId, actorId: ctx.userId, action: "report.export", entityType: "Report", entityId: report, summary: `Exported ${data.title} (${format.toUpperCase()})${ctx.apiKey ? " via API key" : ""}` });
     if (format === "pdf") return new Response(await reportToPDF(data, { color: ctx.org.primaryColor }), { headers: { "Content-Type": "application/pdf", "Content-Disposition": `attachment; filename="${name}.pdf"` } });
-    if (format === "xlsx") return new Response(await reportToXLSX(data), { headers: { "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "Content-Disposition": `attachment; filename="${name}.xlsx"` } });
+    if (format === "xlsx") return new Response(await reportToXLSX(data, { color: ctx.org.primaryColor }), { headers: { "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "Content-Disposition": `attachment; filename="${name}.xlsx"` } });
     return new Response(reportToCSV(data), { headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="${name}.csv"` } });
   } catch (e) {
     return errorResponse(e);

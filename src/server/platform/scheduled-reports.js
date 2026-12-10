@@ -79,7 +79,7 @@ export async function deleteSchedule(ctx, { id }) {
 async function render(data, format, org) {
   if (format === "pdf") return Buffer.from(await reportToPDF(data, { color: org.primaryColor }));
   if (format === "csv") return Buffer.from(reportToCSV(data), "utf8");
-  return Buffer.from(await reportToXLSX(data));
+  return Buffer.from(await reportToXLSX(data, { color: org.primaryColor }));
 }
 
 /** Generate and deliver one schedule to every recipient. */
