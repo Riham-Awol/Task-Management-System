@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { EntityForm } from "@/components/forms/entity-form";
 import { Alert } from "@/components/ui/misc";
 import { loginAction, mfaLoginAction, registerAction, forgotPasswordAction, resetPasswordAction } from "@/server/actions/auth";
@@ -14,9 +15,10 @@ export function LoginForm({ next, inviteToken, email }) {
       <div className="space-y-3">
         <Alert tone="blue" title="Two-factor authentication">Enter the 6-digit code from your authenticator app, or one of your recovery codes.</Alert>
         <EntityForm
+          variant="auth"
           schema={mfaCodeSchema}
           defaultValues={{ code: "", next: challenge.next, inviteToken: challenge.inviteToken }}
-          fields={[{ name: "code", label: "Authentication code", col: 2, autoComplete: "one-time-code", placeholder: "123456" }]}
+          fields={[{ name: "code", label: "Authentication code", col: 2, autoComplete: "one-time-code", placeholder: "Authentication code (123456)" }]}
           action={mfaLoginAction}
           submitLabel="Verify"
           successMessage={null}
@@ -28,6 +30,7 @@ export function LoginForm({ next, inviteToken, email }) {
   }
   return (
     <EntityForm
+          variant="auth"
       schema={loginSchema}
       defaultValues={{ email: email || "", password: "", next, inviteToken }}
       fields={[
@@ -35,7 +38,8 @@ export function LoginForm({ next, inviteToken, email }) {
         { name: "password", label: "Password", type: "password", col: 2, autoComplete: "current-password" },
       ]}
       action={loginAction}
-      submitLabel="Sign in"
+      afterFields={<div className="-mt-1 text-right"><Link href="/forgot-password" className="text-xs font-medium text-muted-foreground hover:text-primary">Forgot password?</Link></div>}
+      submitLabel="Log in"
       successMessage={null}
       onSuccess={(d) => (d.mfa ? setChallenge(d) : router.push(d.redirect))}
     />
@@ -46,13 +50,14 @@ export function RegisterForm({ inviteToken, email, orgName }) {
   const router = useRouter();
   return (
     <EntityForm
+          variant="auth"
       schema={registerSchema}
       defaultValues={{ name: "", email: email || "", password: "", orgName: inviteToken ? "" : orgName || "", inviteToken }}
       fields={[
         { name: "name", label: "Full name", col: 2, autoComplete: "name" },
         { name: "email", label: "Work email", type: "email", col: 2, autoComplete: "email" },
         { name: "password", label: "Password", type: "password", col: 2, help: "At least 8 characters with letters and numbers.", autoComplete: "new-password" },
-        ...(inviteToken ? [] : [{ name: "orgName", label: "Company / workspace name", col: 2, help: "Creates your organization. You can also join one later by invitation.", placeholder: "Acme Software" }]),
+        ...(inviteToken ? [] : [{ name: "orgName", label: "Company / workspace name", col: 2, help: "Creates your organization. You can also join one later by invitation.", placeholder: "Company / workspace name" }]),
       ]}
       action={registerAction}
       submitLabel="Create account"
@@ -66,13 +71,13 @@ export function ForgotForm() {
   const [msg, setMsg] = useState(null);
   if (msg) return <Alert tone="green" title="Check your email">{msg}</Alert>;
   return (
-    <EntityForm schema={forgotSchema} defaultValues={{ email: "" }} fields={[{ name: "email", label: "Email", type: "email", col: 2 }]} action={forgotPasswordAction} submitLabel="Send reset link" successMessage={null} onSuccess={(d) => setMsg(d.message)} />
+    <EntityForm variant="auth" schema={forgotSchema} defaultValues={{ email: "" }} fields={[{ name: "email", label: "Email", type: "email", col: 2 }]} action={forgotPasswordAction} submitLabel="Send reset link" successMessage={null} onSuccess={(d) => setMsg(d.message)} />
   );
 }
 
 export function ResetForm({ token }) {
   const router = useRouter();
   return (
-    <EntityForm schema={resetSchema} defaultValues={{ token, password: "" }} fields={[{ name: "password", label: "New password", type: "password", col: 2, autoComplete: "new-password" }]} action={resetPasswordAction} submitLabel="Set new password" successMessage="Password updated. Please sign in." onSuccess={(d) => router.push(d.redirect)} />
+    <EntityForm variant="auth" schema={resetSchema} defaultValues={{ token, password: "" }} fields={[{ name: "password", label: "New password", type: "password", col: 2, autoComplete: "new-password" }]} action={resetPasswordAction} submitLabel="Set new password" successMessage="Password updated. Please sign in." onSuccess={(d) => router.push(d.redirect)} />
   );
 }

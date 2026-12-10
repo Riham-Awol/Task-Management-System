@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2 } from "lucide-react";
+import { Loader2, Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea, NativeSelect, Label, Checkbox } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
@@ -15,7 +15,8 @@ import { cn } from "@/lib/utils";
  * Types: text, email, password, textarea, number, money, date, datetime, select,
  *        multiselect, checkbox, color, tags, hidden
  */
-export function EntityForm({ fields, schema, defaultValues = {}, action, orgSlug, submitLabel = "Save", successMessage = "Saved", onSuccess, transform, cancel, className }) {
+export function EntityForm({ fields, schema, defaultValues = {}, action, orgSlug, submitLabel = "Save", successMessage = "Saved", onSuccess, transform, cancel, className, variant = "default", afterFields }) {
+  const auth = variant === "auth";
   const { run, pending } = useAction();
   const form = useForm({
     defaultValues,
@@ -36,12 +37,13 @@ export function EntityForm({ fields, schema, defaultValues = {}, action, orgSlug
     <form onSubmit={onSubmit} className={cn("space-y-4", className)} noValidate>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {fields.filter((f) => !(typeof f.hidden === "function" ? f.hidden(values) : f.hidden)).map((f) => (
-          <Field key={f.name} f={f} register={register} control={control} error={getErr(errors, f.name)} />
+          <Field key={f.name} f={f} register={register} control={control} error={getErr(errors, f.name)} auth={auth} />
         ))}
       </div>
-      <div className="flex justify-end gap-2 border-t pt-4">
+      {afterFields}
+      <div className={auth ? "pt-1" : "flex justify-end gap-2 border-t pt-4"}>
         {cancel}
-        <Button type="submit" disabled={pending}>
+        <Button type="submit" disabled={pending} size={auth ? "lg" : "default"} className={auth ? "h-12 w-full rounded-xl text-[15px]" : undefined}>
           {pending && <Loader2 className="animate-spin" />}
           {submitLabel}
         </Button>
@@ -50,11 +52,27 @@ export function EntityForm({ fields, schema, defaultValues = {}, action, orgSlug
   );
 }
 
+const AUTH_INPUT = "h-12 rounded-xl border-transparent bg-muted px-4 shadow-none placeholder:text-muted-foreground/80 focus-visible:border-primary/40 focus-visible:bg-white";
+
+function PasswordInput({ className, ...props }) {
+  const [show, setShow] = useState(false);
+  return (
+    <div className="relative">
+      <Input type={show ? "text" : "password"} className={cn("pr-11", className)} {...props} />
+      <button type="button" onClick={() => setShow((v) => !v)} className="absolute inset-y-0 right-0 grid w-11 place-items-center text-muted-foreground hover:text-navy" aria-label={show ? "Hide password" : "Show password"} aria-pressed={show}>
+        {show ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+      </button>
+    </div>
+  );
+}
+
 function getErr(errors, name) {
   return name.split(".").reduce((o, k) => o?.[k], errors)?.message;
 }
 
-function Field({ f, register, control, error }) {
+function Field({ f: field, register, control, error, auth }) {
+  // Auth forms show labels as placeholders (labels stay for screen readers).
+  const f = auth && !field.placeholder ? { ...field, placeholder: field.label } : field;
   const id = `f-${f.name}`;
   const span = f.col === 2 || ["textarea", "multiselect"].includes(f.type) ? "sm:col-span-2" : "";
   if (f.type === "hidden") return <input type="hidden" {...register(f.name)} />;
@@ -106,12 +124,15 @@ function Field({ f, register, control, error }) {
     case "color":
       control_ = <Input id={id} type="color" className="h-9 w-20 p-1" {...register(f.name)} />;
       break;
+    case "password":
+      control_ = <PasswordInput id={id} placeholder={f.placeholder} autoComplete={f.autoComplete} className={auth ? AUTH_INPUT : undefined} {...register(f.name)} aria-invalid={!!error} />;
+      break;
     default:
-      control_ = <Input id={id} type={f.type || "text"} placeholder={f.placeholder} autoComplete={f.autoComplete} {...register(f.name)} aria-invalid={!!error} />;
+      control_ = <Input id={id} type={f.type || "text"} placeholder={f.placeholder} autoComplete={f.autoComplete} className={auth ? AUTH_INPUT : undefined} {...register(f.name)} aria-invalid={!!error} />;
   }
   return (
     <div className={cn("space-y-1.5", span)}>
-      <Label htmlFor={id}>
+      <Label htmlFor={id} className={auth ? "sr-only" : undefined}>
         {f.label}
         {f.required && <span className="text-red-500"> *</span>}
       </Label>

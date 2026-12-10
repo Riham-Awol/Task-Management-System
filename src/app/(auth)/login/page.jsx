@@ -8,14 +8,12 @@ export default async function LoginPage({ searchParams }) {
   const sp = await searchParams;
   return (
     <div>
-      <h1 className="text-2xl font-semibold tracking-tight">Sign in</h1>
-      <p className="mt-1 text-sm text-muted-foreground">Welcome back. Sign in to your workspace.</p>
+      <h1 className="text-center text-3xl font-bold tracking-tight text-navy">Welcome back</h1>
+      <p className="mt-2 text-center text-sm text-muted-foreground">Please log in to your account</p>
       {sp.reset && <Alert tone="green" className="mt-4">Your password was reset. Sign in with your new password.</Alert>}
-      <div className="mt-6"><LoginForm next={sp.next} /></div>
-      <div className="mt-6 flex justify-between text-sm">
-        <Link className="text-primary hover:underline" href="/forgot-password">Forgot password?</Link>
-        <Link className="text-primary hover:underline" href="/register">Create an account</Link>
-      </div>
+      <div className="mt-8"><LoginForm next={sp.next} /></div>
+      <div className="my-6 flex items-center gap-3 text-xs text-muted-foreground"><span className="h-px flex-1 bg-border" />New to TaskFlow?<span className="h-px flex-1 bg-border" /></div>
+      <Link href="/register" className="flex h-12 w-full items-center justify-center rounded-xl border border-border text-sm font-semibold text-navy transition hover:border-primary/40 hover:bg-primary/5">Create an account</Link>
     </div>
   );
 }

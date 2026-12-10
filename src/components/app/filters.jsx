@@ -1,6 +1,6 @@
 "use client";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
-import { useTransition } from "react";
+import { useTransition, useEffect, useRef } from "react";
 import Link from "next/link";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -48,8 +48,29 @@ export function FilterBar({ filters, className }) {
 export function TabNav({ tabs }) {
   const pathname = usePathname();
   const sp = useSearchParams();
+  const ref = useRef(null);
+  // Keep the active tab visible when the row is wider than the screen.
+  useEffect(() => {
+    ref.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [pathname, sp]);
+  // Let a normal (vertical) mouse wheel slide the tabs sideways; at either end
+  // the page scrolls as usual.
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const onWheel = (e) => {
+      if (el.scrollWidth <= el.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+      const atStart = el.scrollLeft <= 0 && e.deltaY < 0;
+      const atEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 1 && e.deltaY > 0;
+      if (atStart || atEnd) return;
+      e.preventDefault();
+      el.scrollLeft += e.deltaY;
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  }, []);
   return (
-    <div className="mb-6 flex gap-1 overflow-x-auto border-b scrollbar-thin">
+    <div ref={ref} className="no-scrollbar mb-6 flex gap-1 overflow-x-auto overscroll-x-contain border-b">
       {tabs.map((t) => {
         const [path, query] = t.href.split("?");
         // Serializable matching rules (tabs are built in server components):
@@ -59,7 +80,7 @@ export function TabNav({ tabs }) {
           ? pathOk && new URLSearchParams(query).toString() === new URLSearchParams([...sp.entries()].filter(([k]) => new URLSearchParams(query).has(k))).toString()
           : pathOk && !(t.unlessParam && sp.get(t.unlessParam));
         return (
-          <Link key={t.href} href={t.href} className={cn("-mb-px whitespace-nowrap border-b-2 px-3 py-2 text-sm font-medium transition-colors", active ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground")}>
+          <Link key={t.href} href={t.href} aria-current={active ? "page" : undefined} className={cn("-mb-px whitespace-nowrap border-b-2 px-3 py-2 text-sm font-medium transition-colors", active ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground")}>
             {t.label}
             {t.count ? <span className="ml-1.5 rounded-full bg-slate-100 px-1.5 text-xs text-slate-600">{t.count}</span> : null}
           </Link>
