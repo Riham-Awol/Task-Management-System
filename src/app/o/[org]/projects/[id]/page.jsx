@@ -14,6 +14,8 @@ import { daysUntil } from "@/lib/calc/tasks";
 import { StatusUpdateCard } from "@/components/projects/status-updates";
 import { canPostStatusUpdate, daysSinceUpdate, STALE_AFTER_DAYS } from "@/server/status-updates";
 import { serialize } from "@/lib/utils";
+import { feedbackSummary } from "@/server/client-feedback";
+import { ClientSatisfaction } from "@/components/projects/client-feedback";
 
 const SEV = { critical: "border-red-200 bg-red-50 text-red-800", warning: "border-amber-200 bg-amber-50 text-amber-900", info: "border-slate-200 bg-slate-50 text-slate-700" };
 
@@ -29,6 +31,7 @@ export default async function ProjectOverview({ params }) {
     prisma.projectStatusUpdate.findFirst({ where: { projectId: p.id }, orderBy: { createdAt: "desc" }, include: { author: { select: { name: true, avatarColor: true } } } }),
   ]);
   const canPost = canPostStatusUpdate(ctx, p);
+  const satisfaction = p.clientId ? await feedbackSummary(ctx, p) : null;
   const stale = daysSinceUpdate(latestUpdate);
   const base = `/o/${ctx.org.slug}/projects/${p.id}`;
   const left = daysUntil(p.deadline);
@@ -52,6 +55,12 @@ export default async function ProjectOverview({ params }) {
             {canPost && latestUpdate && stale >= STALE_AFTER_DAYS && !["COMPLETED", "DELIVERED", "CANCELLED"].includes(p.status) && <p className="mt-2 text-xs text-amber-700">Last update was {stale} days ago. <Link href={`${base}/updates`} className="font-medium underline">Post a new one</Link></p>}
           </CardContent>
         </Card>
+        {satisfaction && (
+          <Card>
+            <CardHeader><CardTitle>Client satisfaction</CardTitle></CardHeader>
+            <CardContent><ClientSatisfaction summary={serialize(satisfaction)} portalEnabled={p.clientPortalEnabled} /></CardContent>
+          </Card>
+        )}
         <Card>
           <CardHeader className="flex-row items-center justify-between"><CardTitle>Health</CardTitle><HealthBadge health={ov.health} /></CardHeader>
           <CardContent className="space-y-2">

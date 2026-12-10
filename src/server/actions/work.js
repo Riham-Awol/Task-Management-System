@@ -7,6 +7,9 @@ import * as comms from "@/server/comms";
 import * as su from "@/server/status-updates";
 import * as to from "@/server/time-off";
 import * as cal from "@/server/calendar-feed";
+import * as views from "@/server/saved-views";
+import * as ho from "@/server/handover";
+import * as fb from "@/server/client-feedback";
 
 export const saveBugAction = orgAction(v.bugSchema, (ctx, d) => qa.saveBug(ctx, d).then((b) => ({ id: b.id })));
 export const changeBugStatusAction = orgAction(v.bugStatusSchema, (ctx, d) => qa.changeBugStatus(ctx, d));
@@ -33,3 +36,8 @@ export const saveTimeOffAction = orgAction(v.timeOffSchema, (ctx, d) => to.saveT
 export const deleteTimeOffAction = orgAction(v.id, (ctx, id) => to.deleteTimeOff(ctx, id));
 export const rotateCalendarFeedAction = orgAction(null, (ctx) => cal.rotateFeed(ctx));
 export const revokeCalendarFeedAction = orgAction(null, (ctx) => cal.revokeFeed(ctx));
+
+export const saveViewAction = orgAction(v.savedViewSchema, (ctx, d) => views.saveView(ctx, d).then((r) => ({ id: r.id, query: r.query })));
+export const deleteViewAction = orgAction(v.id, (ctx, id) => views.deleteView(ctx, id));
+export const handOverAction = orgAction(v.handoverSchema, (ctx, d) => ho.handOver(ctx, d));
+export const submitFeedbackAction = orgAction(v.clientFeedbackSchema, (ctx, d) => fb.submitFeedback(ctx, d), { allowClient: true });

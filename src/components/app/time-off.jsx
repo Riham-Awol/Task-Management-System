@@ -1,5 +1,5 @@
 "use client";
-import { Plus, Pencil, Trash2, CalendarPlus } from "lucide-react";
+import { Plus, Pencil, Trash2, CalendarPlus, ArrowRightLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FormDialog } from "@/components/forms/entity-form";
 import { ConfirmAction } from "@/components/app/confirm";
@@ -71,5 +71,33 @@ export function TimeOffRowActions({ entry, orgSlug, members, canManage }) {
       />
       <ConfirmAction trigger={<Button size="icon" variant="ghost" aria-label="Delete"><Trash2 /></Button>} title={holiday ? "Remove this holiday?" : "Remove this time off?"} destructive confirmLabel="Remove" action={W.deleteTimeOffAction} orgSlug={orgSlug} input={entry.id} success="Removed" />
     </div>
+  );
+}
+
+/**
+ * Hand open tasks over to a colleague for an absence. `tasks` are the away person's open tasks
+ * due by the end of it; `candidates` are colleagues who aren't away themselves.
+ */
+export function HandoverButton({ absenceId, personName, tasks, candidates, orgSlug, self }) {
+  if (!tasks.length) return null;
+  const taskOptions = tasks.map((t) => ({ value: t.id, label: `${t.project?.code ? `${t.project.code} · ` : ""}${t.title}${t.dueDate ? ` (due ${iso(t.dueDate)})` : ""}` }));
+  return (
+    <FormDialog
+      trigger={<Button size="sm" variant="outline"><ArrowRightLeft /> Hand over{self ? "" : " tasks"}</Button>}
+      title={self ? "Hand over your tasks" : `Hand over ${personName}'s tasks`}
+      description="The colleague replaces the person who is away on each task you pick. The note is kept in each task's history and sent to them. Only people who aren't away themselves are listed."
+      wide
+      orgSlug={orgSlug}
+      schema={v.handoverSchema}
+      action={W.handOverAction}
+      successMessage="Tasks handed over"
+      submitLabel="Hand over"
+      fields={[
+        { name: "toUserId", label: "Hand over to", type: "select", options: candidates, required: true, col: 2 },
+        { name: "taskIds", label: "Tasks", type: "multiselect", options: taskOptions, required: true },
+        { name: "note", label: "Handover note", type: "textarea", rows: 3, placeholder: "Where things stand, who to ask, links…" },
+      ]}
+      defaultValues={{ timeOffId: absenceId, toUserId: "", taskIds: tasks.map((t) => t.id), note: "" }}
+    />
   );
 }

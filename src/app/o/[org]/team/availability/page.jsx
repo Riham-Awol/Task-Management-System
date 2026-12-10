@@ -8,7 +8,8 @@ import { PageHeader, Avatar } from "@/components/ui/misc";
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { TabNav } from "@/components/app/filters";
-import { TimeOffButtons, TimeOffRowActions } from "@/components/app/time-off";
+import { TimeOffButtons, TimeOffRowActions, HandoverButton } from "@/components/app/time-off";
+import { handoverTasks, handoverCandidates } from "@/server/handover";
 import { TIME_OFF_KINDS } from "@/lib/constants";
 import { awayOn, eachDay, isWeekday, weekStart, addDays, toDay } from "@/lib/calc/availability";
 import { fmtDate, serialize } from "@/lib/utils";
@@ -40,6 +41,12 @@ export default async function AvailabilityPage({ params, searchParams }) {
   const mine = upcoming.filter((e) => e.userId === ctx.userId);
   const coverage = await Promise.all(mine.map((e) => openTasksDueBetween(ctx, ctx.userId, e.startDate, e.endDate)));
   const editable = (e) => e.userId === ctx.userId || canManage;
+  // Handover options for absences this viewer may hand over: their own, or anyone's for people managers.
+  const handover = Object.fromEntries(await Promise.all(upcoming.filter((e) => e.userId && editable(e)).map(async (e) => {
+    const tasks = await handoverTasks(ctx, e);
+    const candidates = tasks.length ? await handoverCandidates(ctx, e, tasks) : [];
+    return [e.id, serialize({ tasks, candidates })];
+  })));
   const memberOptions = members.map((m) => ({ value: m.userId, label: m.user.name }));
   const prev = addDays(from, -7 * WEEKS).toISOString().slice(0, 10);
   const next = addDays(from, 7 * WEEKS).toISOString().slice(0, 10);
@@ -63,7 +70,7 @@ export default async function AvailabilityPage({ params, searchParams }) {
           <CardContent className="space-y-3">
             {mine.map((e, i) => coverage[i].length > 0 && (
               <div key={e.id}>
-                <div className="text-xs font-semibold uppercase tracking-wide text-amber-800">{range(e.startDate, e.endDate)}</div>
+                <div className="flex flex-wrap items-center justify-between gap-2"><div className="text-xs font-semibold uppercase tracking-wide text-amber-800">{range(e.startDate, e.endDate)}</div>{handover[e.id] && <HandoverButton absenceId={e.id} personName={e.user?.name} self {...handover[e.id]} orgSlug={ctx.org.slug} />}</div>
                 <ul className="mt-1 space-y-1">{coverage[i].map((t) => (
                   <li key={t.id} className="flex items-center justify-between gap-3 text-sm"><Link href={`/o/${ctx.org.slug}/tasks/${t.id}`} className="truncate font-medium text-slate-800 hover:underline">{t.project?.code ? `${t.project.code} · ` : ""}{t.title}</Link><span className="shrink-0 text-xs text-slate-600">Due {fmtDate(t.dueDate)}</span></li>
                 ))}</ul>
@@ -144,6 +151,7 @@ export default async function AvailabilityPage({ params, searchParams }) {
                     <div className="text-xs text-muted-foreground">{range(e.startDate, e.endDate)}{e.note && e.userId ? ` · ${e.note}` : ""}</div>
                   </div>
                   <Badge tone={e.kind === "HOLIDAY" ? "green" : e.private ? "slate" : "blue"}>{KIND_LABEL[e.kind]}</Badge>
+                  {e.userId && e.userId !== ctx.userId && handover[e.id] && <HandoverButton absenceId={e.id} personName={e.user.name} {...handover[e.id]} orgSlug={ctx.org.slug} />}
                   {editable(e) && (e.userId !== null || canManage) && <TimeOffRowActions entry={serialize(e)} orgSlug={ctx.org.slug} members={memberOptions} canManage={canManage} />}
                 </li>
               ))}

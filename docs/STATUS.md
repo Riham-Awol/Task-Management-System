@@ -7,10 +7,10 @@ This report lists what was verified and how, plus known limitations. No feature 
 | Check | Result |
 |---|---|
 | `npm run build` (production build) | Passes, no errors |
-| `npm test` — 140 unit + integration tests on real PostgreSQL | All pass |
+| `npm test` — 155 unit + integration tests on real PostgreSQL | All pass |
 | `prisma migrate deploy` on an empty database + schema drift check | Clean, no drift |
 | `npm run db:seed` — demo data created through the real server functions | Succeeds; business rules enforced (it caught two seed mistakes) |
-| `npm run test:e2e` — 138 checks across the roles, the client portal and another tenant on `next start` | All pass, 0 server errors in the log |
+| `npm run test:e2e` — 154 checks across the roles, the client portal and another tenant on `next start` | All pass, 0 server errors in the log |
 | `docker build` | Not verified in the build sandbox, which cannot reach the Debian package mirrors. CI builds the image on GitHub. |
 
 The smoke test found and fixed four real bugs that unit tests could not see:
@@ -108,6 +108,10 @@ The smoke test found and fixed four real bugs that unit tests could not see:
 - Project status updates (project **Updates** tab): leads post On track / At risk / Off track updates with highlights, blockers and next steps. Members are notified; the overview shows the latest one and nudges the lead after 7 days without an update. Updates marked "Share with the client" appear in the client portal (and notify its users); the others never reach the portal, which is tested.
 - Time off and team availability (`/team/availability`): members record their own time off; people managers (`member.manage`) can record it for others and add organization holidays. A 4-week grid shows who is away. Colleagues see only "Away"; the type and note are visible to the person and people managers and are kept out of the audit summary. Time off reduces capacity on the Team page and in the Team Workload report, a task shows a warning when an assignee is away on its due date, and members see their own tasks that fall due while they are away.
 - Calendar subscription (My work → Calendar subscription): a private iCalendar (.ics) URL with the member's due tasks, milestones of their projects, their meetings, their time off and holidays. Only a SHA-256 of the token is stored, the URL is shown once, it can be replaced or turned off, and each fetch re-checks membership, permissions, suspension and the MFA policy.
+
+- Saved task views (Tasks page): save the current filters and layout as a named view, shown as one-click chips above the filters. Views are personal; team leads (`task.assign` or `project.edit`) can share one with everyone. Only task-filter parameters are stored. Owners delete their own views; `settings.manage` can remove shared ones.
+- Task handover for time off (`/team/availability`): before an absence, the person (or a people manager) hands open tasks due by its end to a colleague, with a note. The colleague replaces the away person on each task; a REASSIGNED history row keeps the note, and both people are notified. Colleagues who are away themselves aren't offered or accepted. Without `task.assign`, a task can only go to someone already on its project.
+- Client satisfaction: portal users rate a project 1–5 with an optional comment ("How are we doing?"). A new rating within 30 days replaces the person's last one. The project manager is notified; project leads and client managers see the 90-day average, the change against the previous 90 days, the score distribution and recent comments on the project overview. Ratings concern the project, never individual staff.
 
 **CostIQ moved out.** Cost intelligence is now a separate application ([Riham-Awol/SaveUP](https://github.com/Riham-Awol/SaveUP)). Migration `20261211000000_remove_costiq` drops its tables here; `npm run roles:sync` cleans up the roles.
 

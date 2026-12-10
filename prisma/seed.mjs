@@ -27,6 +27,9 @@ const qa = await import("@/server/qa");
 const comms = await import("@/server/comms");
 const su = await import("@/server/status-updates");
 const timeOff = await import("@/server/time-off");
+const views = await import("@/server/saved-views");
+const ho = await import("@/server/handover");
+const fb = await import("@/server/client-feedback");
 const { runJobs } = await import("@/server/jobs");
 
 const PASSWORD = process.env.SEED_PASSWORD || "Demo@12345";
@@ -74,6 +77,9 @@ const decision = call(v.decisionSchema, comms.recordDecision);
 const addRate = call(v.exchangeRateSchema, org.addExchangeRate);
 const postUpdate = call(v.statusUpdateSchema, su.saveStatusUpdate);
 const saveTimeOff = call(v.timeOffSchema, timeOff.saveTimeOff);
+const saveView = call(v.savedViewSchema, views.saveView);
+const handOver = call(v.handoverSchema, ho.handOver);
+const rate = call(v.clientFeedbackSchema, fb.submitFeedback);
 
 // ───────────────────────── setup ─────────────────────────
 if (process.env.SEED_RESET === "1") {
@@ -384,11 +390,40 @@ const workday = (n) => {
   return d;
 };
 const span = (n, len) => { const s = workday(n); return { startDate: iso(s), endDate: iso(new Date(s.getTime() + (len - 1) * DAY)) }; };
-await saveTimeOff(D2, { kind: "VACATION", ...span(3, 5), note: "Family visit" });
+const d2Away = await saveTimeOff(D2, { kind: "VACATION", ...span(3, 5), note: "Family visit" });
 await saveTimeOff(D3, { kind: "TRAINING", ...span(10, 2), note: "UX research workshop" });
 await saveTimeOff(L, { kind: "SICK", ...span(-3, 1) });
 await saveTimeOff(Q, { kind: "PERSONAL", ...span(17, 1) });
 await saveTimeOff(O, { kind: "HOLIDAY", ...span(12, 1), note: "Company planning day" });
+
+// Samuel hands one task over to a colleague on the same project before his vacation; the rest
+// stay on the availability page's "work due while you're away" list for the demo.
+{
+  const open = await ho.handoverTasks(D2, d2Away);
+  const free = new Set((await ho.handoverCandidates(D2, d2Away)).map((m) => m.value));
+  for (const t of open) {
+    const full = await prisma.task.findUnique({ where: { id: t.id }, select: { project: { select: { members: { select: { userId: true } } } } } });
+    const to = full.project.members.map((m) => m.userId).find((u) => u !== dev2.id && free.has(u));
+    if (!to) continue;
+    await handOver(D2, { timeOffId: d2Away.id, toUserId: to, taskIds: [t.id], note: "Work in progress is on the feature branch; the API contract is in the project documents." });
+    break;
+  }
+}
+
+// ───────────────────────── Saved task views ─────────────────────────
+await saveView(H, { name: "Overdue everywhere", query: "due=overdue&view=list", shared: true });
+await saveView(H, { name: "Urgent and high", query: "priority=URGENT&view=list" });
+await saveView(D1, { name: "My week", query: "scope=my&due=week" });
+
+// ───────────────────────── Client satisfaction ─────────────────────────
+// The Acacia portal user rated the fleet app six weeks ago and again this week (through the service, then dated back).
+{
+  const C = await ctxOf(clientU, nw);
+  const first = await rate(C, { projectId: p1.id, rating: 4, comment: "Good progress and clear updates. Would like the pilot schedule a little earlier." });
+  await prisma.clientFeedback.update({ where: { id: first.id }, data: { createdAt: at(-42, 11), updatedAt: at(-42, 11) } });
+  const second = await rate(C, { projectId: p1.id, rating: 5, comment: "The pilot went smoothly and the drivers like the app. Thanks for the quick fixes." });
+  await prisma.clientFeedback.update({ where: { id: second.id }, data: { createdAt: at(-2, 10), updatedAt: at(-2, 10) } });
+}
 
 // ───────────────────────── Communication ─────────────────────────
 await announce(O, { title: "Welcome to TaskFlow", body: "All project work, time and finance now live here. Please log time daily and keep task statuses current.", pinned: true });

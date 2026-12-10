@@ -308,3 +308,8 @@ export const actionItemSchema = z.object({ meetingId: id, text: str(500), assign
 export const decisionSchema = z.object({ projectId: optId, meetingId: optId, title: str(250), description: optStr(5000), rationale: optStr(5000), decidedAt: optDate });
 
 export const reportFilterSchema = z.object({ from: optDate, to: optDate, projectId: optId, userId: optId, departmentId: optId, priority: z.enum(["LOW", "MEDIUM", "HIGH", "URGENT"]).optional().nullable(), category: z.string().regex(/^[A-Z_]{2,30}$/).optional(), supplierId: optId, q: z.string().max(100).optional() });
+
+// ───────── saved views, handover, client feedback ─────────
+export const savedViewSchema = z.object({ id: optId, name: str(60), query: z.string().max(2000).default(""), shared: bool.default(false) });
+export const handoverSchema = z.object({ timeOffId: id, toUserId: id, taskIds: ids.refine((a) => a.length > 0, "Choose at least one task"), note: optStr(1000) });
+export const clientFeedbackSchema = z.object({ projectId: id, rating: z.coerce.number().int().min(1, "Choose a rating").max(5), comment: optStr(2000) });

@@ -271,6 +271,65 @@ try {
     await dv.context.close();
   }
 
+  // ── Saved views, handover, client satisfaction ──
+  {
+    const stamp = Date.now();
+    const fail = (m) => failures.push(m);
+    const dialog = (pg) => pg.locator('[role="dialog"]').last();
+    const dv = { who: "developer", ...(await signIn(browser, "dev@northwind.test")) };
+    await visit(dv, `${ORG}/tasks?priority=URGENT&view=list`, { text: "Views" });
+    await dv.page.getByRole("button", { name: "Save view" }).click();
+    await dialog(dv.page).locator('input[name="name"]').fill(`Smoke view ${stamp}`);
+    checks++; if (await dialog(dv.page).locator('input[name="shared"]').count()) fail("saved views: developer offered sharing");
+    await dialog(dv.page).locator('button[type="submit"]').click();
+    const chip = dv.page.getByRole("link", { name: `Smoke view ${stamp}` });
+    checks++; await chip.waitFor({ timeout: 15000 }).catch(() => fail("saved views: chip missing after saving"));
+    checks++; if ((await chip.getAttribute("aria-current").catch(() => null)) !== "true") fail("saved views: new view not marked active");
+    const vw = { who: "viewer", ...(await signIn(browser, "viewer@northwind.test")) };
+    const vwBody = await visit(vw, `${ORG}/tasks`);
+    checks++; if (vwBody.includes(`Smoke view ${stamp}`)) fail("saved views: personal view visible to a colleague");
+    await vw.context.close();
+    await dv.page.getByRole("button", { name: `Delete view Smoke view ${stamp}` }).click();
+    await dv.page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
+    checks++; await chip.waitFor({ state: "detached", timeout: 15000 }).catch(() => fail("saved views: chip still shown after deleting"));
+    await dv.context.close();
+
+    // Handover: the dialog lists the away person's tasks and only colleagues who are free (no changes made).
+    const sm = { who: "dev2", ...(await signIn(browser, "dev2@northwind.test")) };
+    await visit(sm, `${ORG}/team/availability`);
+    const ho = sm.page.getByRole("button", { name: "Hand over" }).first();
+    if (await ho.count()) {
+      await ho.click();
+      const opts = await dialog(sm.page).locator('select[name="toUserId"] option').allInnerTexts();
+      checks++; if (opts.includes("Samuel Okafor") || opts.length < 2) fail("handover: candidate list wrong");
+      checks++; if (!(await dialog(sm.page).getByText("Handover note").count())) fail("handover: note field missing");
+      if (SHOTS) await sm.page.screenshot({ path: `${OUT}/26-handover.png` });
+      await dialog(sm.page).getByRole("button", { name: "Cancel" }).click();
+    }
+    await sm.context.close();
+
+    // Client satisfaction: card in the portal; summary only for project leads.
+    const pm = { who: "pm", ...(await signIn(browser, "pm@northwind.test")) };
+    await visit(pm, `${ORG}/projects`);
+    const projectPath = (await pm.page.getByRole("link", { name: /Acacia Fleet Tracker/ }).first().getAttribute("href")).replace(/^https?:\/\/[^/]+/, "");
+    await visit(pm, projectPath, { text: "Client satisfaction", shot: "27-client-satisfaction" });
+    await pm.context.close();
+    const dev = { who: "developer", ...(await signIn(browser, "dev@northwind.test")) };
+    const devBody = await visit(dev, projectPath);
+    checks++; if (devBody.includes("Client satisfaction")) fail("client satisfaction: shown to a regular member");
+    await dev.context.close();
+    const cl = { who: "client", ...(await signIn(browser, "client@acacia.test")) };
+    const portalProject = projectPath.replace(/^\/o\/([^/]+)\/projects\//, "/portal/$1/projects/").replace(/\/$/, "");
+    await visit(cl, portalProject, { text: "How are we doing?", shot: "28-portal-rating" });
+    // Re-send an existing current rating unchanged (so the run leaves no new data behind).
+    const update = cl.page.getByRole("button", { name: "Update rating" });
+    if (await update.count()) {
+      await update.click();
+      checks++; await cl.page.getByText(/Rating updated/).waitFor({ timeout: 15000 }).catch(() => fail("client satisfaction: update not confirmed"));
+    }
+    await cl.context.close();
+  }
+
   // ── Super admin ──
   const sa = { who: "superadmin", ...(await signIn(browser, "superadmin@taskflow.local")) };
   await visit(sa, "/admin", { shot: "22-admin", text: "Northwind Digital" });
